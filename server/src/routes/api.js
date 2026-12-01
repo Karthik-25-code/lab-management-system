@@ -9,6 +9,10 @@ const LabCompletionRequest = require('../models/LabCompletionRequest');
 const WalletTransaction = require('../models/WalletTransaction');
 const Lab = require('../models/Lab');
 const ExplanationRequest = require('../models/ExplanationRequest');
+const Subhashitham = require('../models/Subhashitham');
+const SubhashithamVerificationRequest = require('../models/SubhashithamVerificationRequest');
+const StoreItem = require('../models/StoreItem');
+const StoreRequest = require('../models/StoreRequest');
 const { protect, restrictTo } = require('../middleware/auth');
 
 const signToken = (id) => {
@@ -1211,6 +1215,371 @@ router.put('/users/:id/bypass-requirements', protect, restrictTo('admin'), async
     await userToUpdate.save();
 
     res.json(userToUpdate);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ========================
+// Subhashithalu (సుభాషితాలు)
+// ========================
+
+router.get('/subhashithalu', protect, async (req, res) => {
+  try {
+    const padhyalu = await Subhashitham.find().sort({ createdAt: -1 });
+    res.json(padhyalu);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/subhashithalu', protect, restrictTo('admin'), async (req, res) => {
+  try {
+    const { title, padhyam, meaning, points } = req.body;
+    const item = new Subhashitham({
+      title,
+      padhyam,
+      meaning: meaning || '',
+      points: Number(points),
+      createdBy: req.user._id,
+    });
+    await item.save();
+    res.status(201).json(item);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.put('/subhashithalu/:id', protect, restrictTo('admin'), async (req, res) => {
+  try {
+    const { title, padhyam, meaning, points } = req.body;
+    const item = await Subhashitham.findByIdAndUpdate(
+      req.params.id,
+      { title, padhyam, meaning: meaning || '', points: Number(points) },
+      { new: true, runValidators: true }
+    );
+    if (!item) return res.status(404).json({ error: 'పద్యం కనుగొనబడలేదు' });
+    res.json(item);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.delete('/subhashithalu/:id', protect, restrictTo('admin'), async (req, res) => {
+  try {
+    const item = await Subhashitham.findByIdAndDelete(req.params.id);
+    if (!item) return res.status(404).json({ error: 'పద్యం కనుగొనబడలేదు' });
+    res.json({ message: 'పద్యం తొలగించబడింది' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/subhashithalu/:id/request-verification', protect, async (req, res) => {
+  try {
+    const padhyam = await Subhashitham.findById(req.params.id);
+    if (!padhyam) {
+      return res.status(404).json({ error: 'పద్యం కనుగొనబడలేదు' });
+    }
+
+    const alreadyCompleted = (req.user.completedPadhyalu || []).some(
+      (id) => id.toString() === padhyam._id.toString()
+    );
+    if (alreadyCompleted) {
+      return res.status(400).json({ error: 'మీరు ఈ పద్యాన్ని ఇప్పటికే పూర్తి చేశారు' });
+    }
+
+    const existingPending = await SubhashithamVerificationRequest.findOne({
+      studentId: req.user._id,
+      subhashithamId: padhyam._id,
+      status: 'pending',
+    });
+    if (existingPending) {
+      return res.status(400).json({ error: 'ఈ పద్యం కోసం ధృవీకరణ అభ్యర్థన ఇప్పటికే పెండింగ్‌లో ఉంది' });
+    }
+
+    const request = new SubhashithamVerificationRequest({
+      studentId: req.user._id,
+      subhashithamId: padhyam._id,
+      requestedVerifierId: req.body.verifierId || null,
+      status: 'pending',
+    });
+    await request.save();
+    await request.populate([
+      { path: 'subhashithamId', select: 'title padhyam points' },
+      { path: 'requestedVerifierId', select: 'name role' },
+    ]);
+
+    res.status(201).json(request);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/subhashithalu/requests/my', protect, async (req, res) => {
+  try {
+    const requests = await SubhashithamVerificationRequest.find({ studentId: req.user._id })
+      .populate('subhashithamId', 'title padhyam points')
+      .populate('requestedVerifierId', 'name role')
+      .populate('actionedBy', 'name role')
+      .sort({ createdAt: -1 });
+    res.json(requests);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/subhashithalu/requests', protect, restrictTo('admin', 'teacher'), async (req, res) => {
+  try {
+    const requests = await SubhashithamVerificationRequest.find()
+      .populate('studentId', 'name email studentId points')
+      .populate('subhashithamId', 'title padhyam points')
+      .populate('requestedVerifierId', 'name role')
+      .populate('actionedBy', 'name role')
+      .sort({ createdAt: -1 });
+    res.json(requests);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/subhashithalu/requests/:requestId/verify', protect, restrictTo('admin', 'teacher'), async (req, res) => {
+  try {
+    const { status, remarks } = req.body;
+    if (!['completed', 'needs_to_learn_again'].includes(status)) {
+      return res.status(400).json({ error: 'Invalid verification status. Must be completed or needs_to_learn_again.' });
+    }
+
+    const request = await SubhashithamVerificationRequest.findById(req.params.requestId);
+    if (!request) {
+      return res.status(404).json({ error: 'Verification request not found' });
+    }
+    if (request.status !== 'pending') {
+      return res.status(400).json({ error: `Request is already ${request.status}` });
+    }
+
+    if (status === 'completed') {
+      const padhyam = await Subhashitham.findById(request.subhashithamId);
+      if (!padhyam) {
+        return res.status(404).json({ error: 'Padhyam not found' });
+      }
+
+      await User.findOneAndUpdate(
+        {
+          _id: request.studentId,
+          completedPadhyalu: { $ne: padhyam._id },
+        },
+        {
+          $addToSet: { completedPadhyalu: padhyam._id },
+          $inc: { points: padhyam.points },
+        }
+      );
+    }
+
+    request.status = status;
+    request.actionedBy = req.user._id;
+    request.remarks = remarks || '';
+    await request.save();
+
+    await request.populate([
+      { path: 'studentId', select: 'name email studentId points' },
+      { path: 'subhashithamId', select: 'title padhyam points' },
+      { path: 'requestedVerifierId', select: 'name role' },
+      { path: 'actionedBy', select: 'name role' },
+    ]);
+
+    res.json(request);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ========================
+// Store (స్టోర్)
+// ========================
+
+router.get('/store/items', protect, async (req, res) => {
+  try {
+    const items = await StoreItem.find().sort({ createdAt: -1 });
+    res.json(items);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/store/items', protect, restrictTo('admin'), async (req, res) => {
+  try {
+    const { name, description, pointsCost, quantity, imageUrl } = req.body;
+    const item = new StoreItem({
+      name,
+      description: description || '',
+      pointsCost: Number(pointsCost),
+      quantity: Number(quantity),
+      imageUrl: imageUrl || '',
+    });
+    await item.save();
+    res.status(201).json(item);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.put('/store/items/:id', protect, restrictTo('admin'), async (req, res) => {
+  try {
+    const { name, description, pointsCost, quantity, imageUrl } = req.body;
+    const item = await StoreItem.findByIdAndUpdate(
+      req.params.id,
+      {
+        name,
+        description: description || '',
+        pointsCost: Number(pointsCost),
+        quantity: Number(quantity),
+        imageUrl: imageUrl || '',
+      },
+      { new: true, runValidators: true }
+    );
+    if (!item) return res.status(404).json({ error: 'Store item not found' });
+    res.json(item);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.delete('/store/items/:id', protect, restrictTo('admin'), async (req, res) => {
+  try {
+    const item = await StoreItem.findByIdAndDelete(req.params.id);
+    if (!item) return res.status(404).json({ error: 'Store item not found' });
+    res.json({ message: 'Store item deleted' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/store/requests', protect, async (req, res) => {
+  try {
+    const { itemId, quantity = 1 } = req.body;
+    const reqQty = Number(quantity);
+    if (!Number.isInteger(reqQty) || reqQty < 1) {
+      return res.status(400).json({ error: 'Quantity must be a positive integer' });
+    }
+
+    const item = await StoreItem.findById(itemId);
+    if (!item) {
+      return res.status(404).json({ error: 'Store item not found' });
+    }
+    if (item.quantity < reqQty) {
+      return res.status(400).json({ error: 'Requested quantity is not available in stock' });
+    }
+
+    const totalCost = item.pointsCost * reqQty;
+    const student = await User.findById(req.user._id);
+    if (!student || (student.points || 0) < totalCost) {
+      return res.status(400).json({ error: 'You do not have enough points to request this item' });
+    }
+
+    const storeRequest = new StoreRequest({
+      studentId: req.user._id,
+      itemId: item._id,
+      quantity: reqQty,
+      pointsCost: totalCost,
+      status: 'pending',
+    });
+    await storeRequest.save();
+    await storeRequest.populate('itemId', 'name pointsCost quantity imageUrl');
+
+    res.status(201).json(storeRequest);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/store/requests/my', protect, async (req, res) => {
+  try {
+    const requests = await StoreRequest.find({ studentId: req.user._id })
+      .populate('itemId', 'name pointsCost quantity imageUrl')
+      .sort({ createdAt: -1 });
+    res.json(requests);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/store/requests', protect, restrictTo('admin'), async (req, res) => {
+  try {
+    const requests = await StoreRequest.find()
+      .populate('studentId', 'name email studentId points')
+      .populate('itemId', 'name pointsCost quantity imageUrl')
+      .sort({ createdAt: -1 });
+    res.json(requests);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/store/requests/:id/accept', protect, restrictTo('admin'), async (req, res) => {
+  try {
+    const storeRequest = await StoreRequest.findById(req.params.id);
+    if (!storeRequest) {
+      return res.status(404).json({ error: 'Store request not found' });
+    }
+    if (storeRequest.status !== 'pending') {
+      return res.status(400).json({ error: `Request is already ${storeRequest.status}` });
+    }
+
+    const item = await StoreItem.findOneAndUpdate(
+      { _id: storeRequest.itemId, quantity: { $gte: storeRequest.quantity } },
+      { $inc: { quantity: -storeRequest.quantity } },
+      { new: true }
+    );
+    if (!item) {
+      return res.status(400).json({ error: 'Item is out of stock or insufficient quantity available' });
+    }
+
+    const student = await User.findOneAndUpdate(
+      { _id: storeRequest.studentId, points: { $gte: storeRequest.pointsCost } },
+      { $inc: { points: -storeRequest.pointsCost } },
+      { new: true }
+    );
+    if (!student) {
+      // Roll back item quantity if student no longer has enough points
+      await StoreItem.findByIdAndUpdate(storeRequest.itemId, { $inc: { quantity: storeRequest.quantity } });
+      return res.status(400).json({ error: 'Student does not have enough points' });
+    }
+
+    storeRequest.status = 'accepted';
+    storeRequest.actionedBy = req.user._id;
+    await storeRequest.save();
+    await storeRequest.populate([
+      { path: 'studentId', select: 'name email studentId points' },
+      { path: 'itemId', select: 'name pointsCost quantity imageUrl' },
+    ]);
+
+    res.json(storeRequest);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/store/requests/:id/reject', protect, restrictTo('admin'), async (req, res) => {
+  try {
+    const storeRequest = await StoreRequest.findById(req.params.id);
+    if (!storeRequest) {
+      return res.status(404).json({ error: 'Store request not found' });
+    }
+    if (storeRequest.status !== 'pending') {
+      return res.status(400).json({ error: `Request is already ${storeRequest.status}` });
+    }
+
+    storeRequest.status = 'rejected';
+    storeRequest.actionedBy = req.user._id;
+    storeRequest.rejectionReason = req.body.reason || '';
+    await storeRequest.save();
+    await storeRequest.populate([
+      { path: 'studentId', select: 'name email studentId points' },
+      { path: 'itemId', select: 'name pointsCost quantity imageUrl' },
+    ]);
+
+    res.json(storeRequest);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

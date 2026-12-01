@@ -4,10 +4,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
-import { Users, PackageOpen, AlertTriangle, CheckCircle2, Search, Plus, X, Video, Check, XCircle, Pencil, Wallet, Coins, History } from 'lucide-react';
+import { Users, PackageOpen, AlertTriangle, CheckCircle2, Search, Plus, X, Video, Check, XCircle, Pencil, Wallet, Coins, History, BookOpen, ShoppingBag } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { format, isPast } from 'date-fns';
 import { useAppContext } from '../context/AppContext';
+import AdminSubhashithaluTab from './AdminSubhashithaluTab';
+import AdminStoreTab from './AdminStoreTab';
 
 function UploadComponentModal({ isOpen, onClose, onUpload }) {
   const [formData, setFormData] = useState({
@@ -613,6 +615,16 @@ export default function AdminDashboard() {
         {(user?.role === 'admin' || user?.canUpdateWallet === true) && (
           <Button variant={activeTab === 'wallet' ? 'default' : 'ghost'} onClick={() => setActiveTab('wallet')}>
             <Wallet className="mr-2 h-4 w-4" /> Wallet Logs
+          </Button>
+        )}
+        {(user?.role === 'admin' || user?.role === 'teacher') && (
+          <Button variant={activeTab === 'subhashithalu' ? 'default' : 'ghost'} onClick={() => setActiveTab('subhashithalu')}>
+            <BookOpen className="mr-2 h-4 w-4" /> సుభాషితాలు
+          </Button>
+        )}
+        {user?.role === 'admin' && (
+          <Button variant={activeTab === 'store' ? 'default' : 'ghost'} onClick={() => setActiveTab('store')}>
+            <ShoppingBag className="mr-2 h-4 w-4" /> Store
           </Button>
         )}
       </div>
@@ -1439,6 +1451,9 @@ export default function AdminDashboard() {
       )}
 
       {/* Create/Edit Lab Modal */}
+      {activeTab === 'subhashithalu' && (user?.role === 'admin' || user?.role === 'teacher') && <AdminSubhashithaluTab />}
+      {activeTab === 'store' && user?.role === 'admin' && <AdminStoreTab />}
+
       {isLabModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="fixed inset-0" onClick={() => setIsLabModalOpen(false)} />

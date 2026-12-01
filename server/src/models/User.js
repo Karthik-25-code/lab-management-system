@@ -59,6 +59,17 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    points: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    completedPadhyalu: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Subhashitham',
+      },
+    ],
   },
   {
     timestamps: true,

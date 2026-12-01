@@ -12,6 +12,8 @@ import { useAppContext } from './context/AppContext';
 import { Toaster } from 'react-hot-toast';
 import VerifyLabs from './components/VerifyLabs';
 import LabsList from './components/LabsList';
+import Subhashithalu from './components/Subhashithalu';
+import Store from './components/Store';
 
 function ProtectedRoute({ children, roles }) {
   const { user } = useAppContext();
@@ -36,6 +38,8 @@ function App() {
           <Route path="/admin" element={<ProtectedRoute roles={['admin', 'teacher']}><AdminDashboard /></ProtectedRoute>} />
           <Route path="/verify-labs" element={<ProtectedRoute><VerifyLabs /></ProtectedRoute>} />
           <Route path="/labs" element={<ProtectedRoute><LabsList /></ProtectedRoute>} />
+          <Route path="/subhashithalu" element={<ProtectedRoute><Subhashithalu /></ProtectedRoute>} />
+          <Route path="/store" element={<ProtectedRoute><Store /></ProtectedRoute>} />
         </Routes>
       </main>
       <Toaster 

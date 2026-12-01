@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BeakerIcon, ShoppingCart, LogOut, Package, Menu, Sun, Moon } from 'lucide-react';
+import { BeakerIcon, ShoppingCart, LogOut, Package, Menu, Sun, Moon, BookOpen, ShoppingBag, Award } from 'lucide-react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { useAppContext } from '../context/AppContext';
@@ -134,6 +134,24 @@ export default function Navbar() {
               >
                 Verify Labs
               </Link>
+              <Link
+                to="/subhashithalu"
+                className={cn(
+                  "text-sm font-medium transition-colors hover:text-primary flex items-center gap-1",
+                  location.pathname === '/subhashithalu' ? "text-primary font-semibold" : "text-muted-foreground"
+                )}
+              >
+                <BookOpen className="h-4 w-4" /> సుభాషితాలు
+              </Link>
+              <Link
+                to="/store"
+                className={cn(
+                  "text-sm font-medium transition-colors hover:text-primary flex items-center gap-1",
+                  location.pathname === '/store' ? "text-primary font-semibold" : "text-muted-foreground"
+                )}
+              >
+                <ShoppingBag className="h-4 w-4" /> Store
+              </Link>
             </div>
 
             <div className="flex items-center gap-1 sm:gap-3 pl-2 sm:pl-4 border-l border-white/20">
@@ -169,6 +187,13 @@ export default function Navbar() {
                   </span>
                 </div>
               )}
+
+              <div className="flex items-center gap-1 bg-amber-500/10 border border-amber-500/30 px-2 sm:px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold select-none">
+                <Award className="h-3.5 w-3.5 text-amber-500" />
+                <span className="text-amber-600 dark:text-amber-400 font-bold">
+                  {user.points ?? 0} pts
+                </span>
+              </div>
 
               <div className="hidden sm:flex flex-col text-right mr-2">
                 <span className="text-sm font-semibold leading-none">{user.name}</span>
@@ -230,6 +255,20 @@ export default function Navbar() {
             className={cn("p-2 rounded-md hover:bg-muted font-medium", location.pathname === '/verify-labs' ? "text-primary bg-muted/50" : "text-muted-foreground")}
           >
             Verify Labs
+          </Link>
+          <Link
+            to="/subhashithalu"
+            onClick={() => setMobileMenuOpen(false)}
+            className={cn("p-2 rounded-md hover:bg-muted font-medium flex items-center gap-2", location.pathname === '/subhashithalu' ? "text-primary bg-muted/50" : "text-muted-foreground")}
+          >
+            <BookOpen className="h-4 w-4" /> సుభాషితాలు
+          </Link>
+          <Link
+            to="/store"
+            onClick={() => setMobileMenuOpen(false)}
+            className={cn("p-2 rounded-md hover:bg-muted font-medium flex items-center gap-2", location.pathname === '/store' ? "text-primary bg-muted/50" : "text-muted-foreground")}
+          >
+            <ShoppingBag className="h-4 w-4" /> Store
           </Link>
           {(user.role === 'student' || user.role === 'da') && (
             <div className="mx-2 p-2.5 rounded-lg bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200/50 dark:border-slate-800/50 flex items-center justify-between text-xs font-semibold mt-2 select-none">
