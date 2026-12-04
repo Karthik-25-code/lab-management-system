@@ -10,6 +10,7 @@ import { format, isPast } from 'date-fns';
 import { useAppContext } from '../context/AppContext';
 import AdminSubhashithaluTab from './AdminSubhashithaluTab';
 import AdminStoreTab from './AdminStoreTab';
+import AdminBooksTab from './AdminBooksTab';
 
 function UploadComponentModal({ isOpen, onClose, onUpload }) {
   const [formData, setFormData] = useState({
@@ -620,6 +621,11 @@ export default function AdminDashboard() {
         {(user?.role === 'admin' || user?.role === 'teacher') && (
           <Button variant={activeTab === 'subhashithalu' ? 'default' : 'ghost'} onClick={() => setActiveTab('subhashithalu')}>
             <BookOpen className="mr-2 h-4 w-4" /> సుభాషితాలు
+          </Button>
+        )}
+        {(user?.role === 'admin' || user?.role === 'teacher') && (
+          <Button variant={activeTab === 'books' ? 'default' : 'ghost'} onClick={() => setActiveTab('books')}>
+            <BookOpen className="mr-2 h-4 w-4" /> Books
           </Button>
         )}
         {user?.role === 'admin' && (
@@ -1452,6 +1458,7 @@ export default function AdminDashboard() {
 
       {/* Create/Edit Lab Modal */}
       {activeTab === 'subhashithalu' && (user?.role === 'admin' || user?.role === 'teacher') && <AdminSubhashithaluTab />}
+      {activeTab === 'books' && (user?.role === 'admin' || user?.role === 'teacher') && <AdminBooksTab />}
       {activeTab === 'store' && user?.role === 'admin' && <AdminStoreTab />}
 
       {isLabModalOpen && (

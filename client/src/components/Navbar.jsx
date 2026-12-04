@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BeakerIcon, ShoppingCart, LogOut, Package, Menu, Sun, Moon, BookOpen, ShoppingBag, Award } from 'lucide-react';
+import { BeakerIcon, ShoppingCart, LogOut, Package, Menu, Sun, Moon, BookOpen, ShoppingBag, Award, Library, UserCircle } from 'lucide-react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { useAppContext } from '../context/AppContext';
@@ -152,6 +152,24 @@ export default function Navbar() {
               >
                 <ShoppingBag className="h-4 w-4" /> Store
               </Link>
+              <Link
+                to="/books"
+                className={cn(
+                  "text-sm font-medium transition-colors hover:text-primary flex items-center gap-1",
+                  location.pathname === '/books' ? "text-primary font-semibold" : "text-muted-foreground"
+                )}
+              >
+                <Library className="h-4 w-4" /> Books
+              </Link>
+              <Link
+                to="/profile"
+                className={cn(
+                  "text-sm font-medium transition-colors hover:text-primary flex items-center gap-1",
+                  location.pathname === '/profile' ? "text-primary font-semibold" : "text-muted-foreground"
+                )}
+              >
+                <UserCircle className="h-4 w-4" /> Profile
+              </Link>
             </div>
 
             <div className="flex items-center gap-1 sm:gap-3 pl-2 sm:pl-4 border-l border-white/20">
@@ -269,6 +287,20 @@ export default function Navbar() {
             className={cn("p-2 rounded-md hover:bg-muted font-medium flex items-center gap-2", location.pathname === '/store' ? "text-primary bg-muted/50" : "text-muted-foreground")}
           >
             <ShoppingBag className="h-4 w-4" /> Store
+          </Link>
+          <Link
+            to="/books"
+            onClick={() => setMobileMenuOpen(false)}
+            className={cn("p-2 rounded-md hover:bg-muted font-medium flex items-center gap-2", location.pathname === '/books' ? "text-primary bg-muted/50" : "text-muted-foreground")}
+          >
+            <Library className="h-4 w-4" /> Books
+          </Link>
+          <Link
+            to="/profile"
+            onClick={() => setMobileMenuOpen(false)}
+            className={cn("p-2 rounded-md hover:bg-muted font-medium flex items-center gap-2", location.pathname === '/profile' ? "text-primary bg-muted/50" : "text-muted-foreground")}
+          >
+            <UserCircle className="h-4 w-4" /> Profile
           </Link>
           {(user.role === 'student' || user.role === 'da') && (
             <div className="mx-2 p-2.5 rounded-lg bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200/50 dark:border-slate-800/50 flex items-center justify-between text-xs font-semibold mt-2 select-none">

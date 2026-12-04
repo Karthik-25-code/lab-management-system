@@ -14,6 +14,8 @@ import VerifyLabs from './components/VerifyLabs';
 import LabsList from './components/LabsList';
 import Subhashithalu from './components/Subhashithalu';
 import Store from './components/Store';
+import Books from './components/Books';
+import Profile from './components/Profile';
 
 function ProtectedRoute({ children, roles }) {
   const { user } = useAppContext();
@@ -40,6 +42,8 @@ function App() {
           <Route path="/labs" element={<ProtectedRoute><LabsList /></ProtectedRoute>} />
           <Route path="/subhashithalu" element={<ProtectedRoute><Subhashithalu /></ProtectedRoute>} />
           <Route path="/store" element={<ProtectedRoute><Store /></ProtectedRoute>} />
+          <Route path="/books" element={<ProtectedRoute><Books /></ProtectedRoute>} />
+          <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         </Routes>
       </main>
       <Toaster 

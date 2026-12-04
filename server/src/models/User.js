@@ -70,6 +70,38 @@ const userSchema = new mongoose.Schema(
         ref: 'Subhashitham',
       },
     ],
+    favouriteComponents: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Component',
+      },
+    ],
+    favouriteBooks: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Book',
+      },
+    ],
+    studentClass: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    dateOfBirth: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    currentSchool: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    school: {
+      type: String,
+      trim: true,
+      default: '',
+    },
   },
   {
     timestamps: true,
