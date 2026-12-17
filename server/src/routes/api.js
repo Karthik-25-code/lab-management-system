@@ -15,6 +15,8 @@ const StoreItem = require('../models/StoreItem');
 const StoreRequest = require('../models/StoreRequest');
 const Book = require('../models/Book');
 const BookRequest = require('../models/BookRequest');
+const BookDetails = require('../models/BookDetails');
+const Library = require('../models/Library');
 const { protect, restrictTo } = require('../middleware/auth');
 
 const signToken = (id) => {
@@ -1228,7 +1230,9 @@ router.put('/users/:id/bypass-requirements', protect, restrictTo('admin'), async
 
 router.get('/subhashithalu', protect, async (req, res) => {
   try {
-    const padhyalu = await Subhashitham.find().sort({ createdAt: -1 });
+    const padhyalu = await Subhashitham.find()
+      .populate('bookDetailsId', 'name author details category imageUrl')
+      .sort({ createdAt: -1 });
     res.json(padhyalu);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -1237,15 +1241,17 @@ router.get('/subhashithalu', protect, async (req, res) => {
 
 router.post('/subhashithalu', protect, restrictTo('admin'), async (req, res) => {
   try {
-    const { title, padhyam, meaning, points } = req.body;
+    const { title, padhyam, meaning, points, bookDetailsId } = req.body;
     const item = new Subhashitham({
       title,
       padhyam,
       meaning: meaning || '',
       points: Number(points),
+      bookDetailsId: bookDetailsId || null,
       createdBy: req.user._id,
     });
     await item.save();
+    await item.populate('bookDetailsId', 'name author details category imageUrl');
     res.status(201).json(item);
   } catch (error) {
     res.status(400).json({ error: error.message });
@@ -1254,12 +1260,18 @@ router.post('/subhashithalu', protect, restrictTo('admin'), async (req, res) => 
 
 router.put('/subhashithalu/:id', protect, restrictTo('admin'), async (req, res) => {
   try {
-    const { title, padhyam, meaning, points } = req.body;
+    const { title, padhyam, meaning, points, bookDetailsId } = req.body;
     const item = await Subhashitham.findByIdAndUpdate(
       req.params.id,
-      { title, padhyam, meaning: meaning || '', points: Number(points) },
+      {
+        title,
+        padhyam,
+        meaning: meaning || '',
+        points: Number(points),
+        bookDetailsId: bookDetailsId || null,
+      },
       { new: true, runValidators: true }
-    );
+    ).populate('bookDetailsId', 'name author details category imageUrl');
     if (!item) return res.status(404).json({ error: 'పద్యం కనుగొనబడలేదు' });
     res.json(item);
   } catch (error) {
@@ -1668,12 +1680,126 @@ router.post('/books/:id/favourite', protect, async (req, res) => {
 });
 
 // ========================
-// Books & Book Requests
+// Libraries & Book Details
 // ========================
+
+router.get('/libraries', protect, async (req, res) => {
+  try {
+    const libraries = await Library.find().sort({ name: 1 });
+    res.json(libraries);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/libraries', protect, restrictTo('admin'), async (req, res) => {
+  try {
+    const { name, school } = req.body;
+    const library = new Library({ name, school });
+    await library.save();
+    res.status(201).json(library);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.put('/libraries/:id', protect, restrictTo('admin'), async (req, res) => {
+  try {
+    const { name, school } = req.body;
+    const library = await Library.findByIdAndUpdate(
+      req.params.id,
+      { name, school },
+      { new: true, runValidators: true }
+    );
+    if (!library) return res.status(404).json({ error: 'Library not found' });
+    res.json(library);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.delete('/libraries/:id', protect, restrictTo('admin'), async (req, res) => {
+  try {
+    const library = await Library.findByIdAndDelete(req.params.id);
+    if (!library) return res.status(404).json({ error: 'Library not found' });
+    res.json({ message: 'Library deleted' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/book-details', protect, async (req, res) => {
+  try {
+    const details = await BookDetails.find().sort({ createdAt: -1 });
+    res.json(details);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/book-details', protect, restrictTo('admin'), async (req, res) => {
+  try {
+    const { name, author, details, category, imageUrl } = req.body;
+    const item = new BookDetails({
+      name,
+      author: author || '',
+      details: details || '',
+      category: category || 'Other',
+      imageUrl: imageUrl || '',
+    });
+    await item.save();
+    res.status(201).json(item);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.put('/book-details/:id', protect, restrictTo('admin'), async (req, res) => {
+  try {
+    const { name, author, details, category, imageUrl } = req.body;
+    const item = await BookDetails.findByIdAndUpdate(
+      req.params.id,
+      {
+        name,
+        author: author || '',
+        details: details || '',
+        category: category || 'Other',
+        imageUrl: imageUrl || '',
+      },
+      { new: true, runValidators: true }
+    );
+    if (!item) return res.status(404).json({ error: 'Book details not found' });
+    res.json(item);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.delete('/book-details/:id', protect, restrictTo('admin'), async (req, res) => {
+  try {
+    const item = await BookDetails.findByIdAndDelete(req.params.id);
+    if (!item) return res.status(404).json({ error: 'Book details not found' });
+    res.json({ message: 'Book details deleted' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ========================
+// Particular Physical Books & Book Requests
+// ========================
+
+const populateBookQuery = [
+  { path: 'bookDetailsId', select: 'name author details category imageUrl' },
+  { path: 'libraryId', select: 'name school' },
+  { path: 'currentlyWith', select: 'name email studentId' },
+];
 
 router.get('/books', protect, async (req, res) => {
   try {
-    const books = await Book.find({ isActive: true }).sort({ createdAt: -1 });
+    const books = await Book.find({ isActive: true })
+      .populate(populateBookQuery)
+      .sort({ createdAt: -1 });
     res.json(books);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -1682,19 +1808,15 @@ router.get('/books', protect, async (req, res) => {
 
 router.post('/books', protect, restrictTo('admin'), async (req, res) => {
   try {
-    const { title, author, category, totalQuantity, availableQuantity, description, imageUrl } = req.body;
-    const qty = Number(totalQuantity);
-    const avail = availableQuantity !== undefined ? Number(availableQuantity) : qty;
+    const { bookCode, bookDetailsId, libraryId, currentlyWith } = req.body;
     const book = new Book({
-      title,
-      author: author || '',
-      category: category || 'Other',
-      totalQuantity: qty,
-      availableQuantity: avail,
-      description: description || '',
-      imageUrl: imageUrl || '',
+      bookCode,
+      bookDetailsId,
+      libraryId,
+      currentlyWith: currentlyWith || null,
     });
     await book.save();
+    await book.populate(populateBookQuery);
     res.status(201).json(book);
   } catch (error) {
     res.status(400).json({ error: error.message });
@@ -1703,19 +1825,17 @@ router.post('/books', protect, restrictTo('admin'), async (req, res) => {
 
 router.put('/books/:id', protect, restrictTo('admin'), async (req, res) => {
   try {
-    const { title, author, category, totalQuantity, availableQuantity, description, imageUrl } = req.body;
+    const { bookCode, bookDetailsId, libraryId, currentlyWith } = req.body;
     const book = await Book.findById(req.params.id);
     if (!book) return res.status(404).json({ error: 'Book not found' });
 
-    if (title !== undefined) book.title = title;
-    if (author !== undefined) book.author = author;
-    if (category !== undefined) book.category = category;
-    if (totalQuantity !== undefined) book.totalQuantity = Number(totalQuantity);
-    if (availableQuantity !== undefined) book.availableQuantity = Number(availableQuantity);
-    if (description !== undefined) book.description = description;
-    if (imageUrl !== undefined) book.imageUrl = imageUrl;
+    if (bookCode !== undefined) book.bookCode = bookCode;
+    if (bookDetailsId !== undefined) book.bookDetailsId = bookDetailsId;
+    if (libraryId !== undefined) book.libraryId = libraryId;
+    if (currentlyWith !== undefined) book.currentlyWith = currentlyWith || null;
 
     await book.save();
+    await book.populate(populateBookQuery);
     res.json(book);
   } catch (error) {
     res.status(400).json({ error: error.message });
@@ -1734,27 +1854,34 @@ router.delete('/books/:id', protect, restrictTo('admin'), async (req, res) => {
 
 router.post('/books/requests', protect, async (req, res) => {
   try {
-    const { bookId, quantity = 1, notes = '' } = req.body;
-    const reqQty = Number(quantity);
-    if (!Number.isInteger(reqQty) || reqQty < 1) {
-      return res.status(400).json({ error: 'Quantity must be a positive integer' });
-    }
-
+    const { bookId, notes = '' } = req.body;
     const book = await Book.findById(bookId);
     if (!book) return res.status(404).json({ error: 'Book not found' });
-    if (book.availableQuantity < reqQty) {
-      return res.status(400).json({ error: 'Requested quantity is not available' });
+    if (book.currentlyWith) {
+      return res.status(400).json({ error: 'This book copy is currently with another user' });
+    }
+
+    const existingPending = await BookRequest.findOne({
+      userId: req.user._id,
+      bookId: book._id,
+      status: 'pending',
+    });
+    if (existingPending) {
+      return res.status(400).json({ error: 'You already have a pending request for this book' });
     }
 
     const bookRequest = new BookRequest({
       userId: req.user._id,
       bookId: book._id,
-      quantity: reqQty,
+      quantity: 1,
       notes,
       status: 'pending',
     });
     await bookRequest.save();
-    await bookRequest.populate('bookId', 'title author category availableQuantity totalQuantity imageUrl');
+    await bookRequest.populate({
+      path: 'bookId',
+      populate: populateBookQuery,
+    });
 
     res.status(201).json(bookRequest);
   } catch (error) {
@@ -1765,7 +1892,10 @@ router.post('/books/requests', protect, async (req, res) => {
 router.get('/books/requests/my', protect, async (req, res) => {
   try {
     const requests = await BookRequest.find({ userId: req.user._id })
-      .populate('bookId', 'title author category availableQuantity totalQuantity imageUrl')
+      .populate({
+        path: 'bookId',
+        populate: populateBookQuery,
+      })
       .populate('actionedBy', 'name role')
       .sort({ createdAt: -1 });
     res.json(requests);
@@ -1778,7 +1908,10 @@ router.get('/books/requests', protect, restrictTo('admin', 'teacher'), async (re
   try {
     const requests = await BookRequest.find()
       .populate('userId', 'name email studentId studentClass currentSchool')
-      .populate('bookId', 'title author category availableQuantity totalQuantity imageUrl')
+      .populate({
+        path: 'bookId',
+        populate: populateBookQuery,
+      })
       .populate('actionedBy', 'name role')
       .sort({ createdAt: -1 });
     res.json(requests);
@@ -1796,12 +1929,12 @@ router.post('/books/requests/:id/accept', protect, restrictTo('admin', 'teacher'
     }
 
     const book = await Book.findOneAndUpdate(
-      { _id: bookRequest.bookId, availableQuantity: { $gte: bookRequest.quantity } },
-      { $inc: { availableQuantity: -bookRequest.quantity } },
+      { _id: bookRequest.bookId, currentlyWith: null },
+      { currentlyWith: bookRequest.userId },
       { new: true }
     );
     if (!book) {
-      return res.status(400).json({ error: 'Book is out of stock or insufficient quantity available' });
+      return res.status(400).json({ error: 'Book is currently not available (already with another user)' });
     }
 
     bookRequest.status = 'accepted';
@@ -1809,7 +1942,7 @@ router.post('/books/requests/:id/accept', protect, restrictTo('admin', 'teacher'
     await bookRequest.save();
     await bookRequest.populate([
       { path: 'userId', select: 'name email studentId studentClass currentSchool' },
-      { path: 'bookId', select: 'title author category availableQuantity totalQuantity imageUrl' },
+      { path: 'bookId', populate: populateBookQuery },
       { path: 'actionedBy', select: 'name role' },
     ]);
 
@@ -1832,7 +1965,7 @@ router.post('/books/requests/:id/reject', protect, restrictTo('admin', 'teacher'
     await bookRequest.save();
     await bookRequest.populate([
       { path: 'userId', select: 'name email studentId studentClass currentSchool' },
-      { path: 'bookId', select: 'title author category availableQuantity totalQuantity imageUrl' },
+      { path: 'bookId', populate: populateBookQuery },
       { path: 'actionedBy', select: 'name role' },
     ]);
 
@@ -1851,7 +1984,7 @@ router.post('/books/requests/:id/return', protect, restrictTo('admin', 'teacher'
     }
 
     await Book.findByIdAndUpdate(bookRequest.bookId, {
-      $inc: { availableQuantity: bookRequest.quantity },
+      currentlyWith: null,
     });
 
     bookRequest.status = 'returned';
@@ -1859,7 +1992,7 @@ router.post('/books/requests/:id/return', protect, restrictTo('admin', 'teacher'
     await bookRequest.save();
     await bookRequest.populate([
       { path: 'userId', select: 'name email studentId studentClass currentSchool' },
-      { path: 'bookId', select: 'title author category availableQuantity totalQuantity imageUrl' },
+      { path: 'bookId', populate: populateBookQuery },
       { path: 'actionedBy', select: 'name role' },
     ]);
 

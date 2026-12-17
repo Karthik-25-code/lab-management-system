@@ -5,7 +5,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription }
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
-import { BookOpen, Search, Heart, Clock, CheckCircle2, XCircle, RotateCcw } from 'lucide-react';
+import { BookOpen, Search, Heart, Clock, CheckCircle2, XCircle, RotateCcw, Building2, Hash, User } from 'lucide-react';
 import { format } from 'date-fns';
 import { useAppContext } from '../context/AppContext';
 
@@ -29,7 +29,6 @@ export default function Books() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [showFavouritesOnly, setShowFavouritesOnly] = useState(false);
-  const [quantities, setQuantities] = useState({});
   const [requestingId, setRequestingId] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -68,23 +67,11 @@ export default function Books() {
     }
   };
 
-  const getQty = (bookId) => quantities[bookId] || 1;
-
-  const handleQtyChange = (bookId, val, maxQty) => {
-    const parsed = parseInt(val, 10);
-    if (Number.isNaN(parsed) || parsed < 1) {
-      setQuantities((prev) => ({ ...prev, [bookId]: 1 }));
-    } else {
-      setQuantities((prev) => ({ ...prev, [bookId]: Math.min(parsed, Math.max(1, maxQty)) }));
-    }
-  };
-
   const handleRequestBook = async (book) => {
-    const qty = getQty(book._id);
     setRequestingId(book._id);
     try {
-      await axios.post('/books/requests', { bookId: book._id, quantity: qty });
-      toast.success(`Requested ${qty}x "${book.title}"! Waiting for teacher/admin approval.`);
+      await axios.post('/books/requests', { bookId: book._id });
+      toast.success(`Requested "${book.bookDetailsId?.name}" (ID: ${book.bookCode})! Waiting for teacher/admin approval.`);
       await fetchData();
     } catch (error) {
       toast.error(error.response?.data?.error || 'Failed to request book');
@@ -95,16 +82,29 @@ export default function Books() {
 
   const categories = [
     'All',
-    ...Array.from(new Set([...DEFAULT_BOOK_CATEGORIES, ...books.map((b) => b.category).filter(Boolean)])),
+    ...Array.from(
+      new Set([
+        ...DEFAULT_BOOK_CATEGORIES,
+        ...books.map((b) => b.bookDetailsId?.category).filter(Boolean),
+      ])
+    ),
   ];
 
   const filteredBooks = books
     .filter((b) => {
+      const name = b.bookDetailsId?.name || '';
+      const author = b.bookDetailsId?.author || '';
+      const category = b.bookDetailsId?.category || '';
+      const library = b.libraryId?.name || '';
+      const code = b.bookCode || '';
+      const q = searchQuery.toLowerCase();
       const matchesSearch =
-        b.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (b.author || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (b.category || '').toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesCategory = selectedCategory === 'All' || b.category === selectedCategory;
+        name.toLowerCase().includes(q) ||
+        author.toLowerCase().includes(q) ||
+        category.toLowerCase().includes(q) ||
+        library.toLowerCase().includes(q) ||
+        code.toLowerCase().includes(q);
+      const matchesCategory = selectedCategory === 'All' || category === selectedCategory;
       const matchesFav = !showFavouritesOnly || favouriteIds.includes(b._id);
       return matchesSearch && matchesCategory && matchesFav;
     })
@@ -147,8 +147,12 @@ export default function Books() {
 
   const renderBookCard = (book, keyPrefix = '') => {
     const isFav = favouriteIds.includes(book._id);
-    const outOfStock = book.availableQuantity <= 0;
-    const qty = getQty(book._id);
+    const details = book.bookDetailsId || {};
+    const library = book.libraryId || {};
+    const isIssued = Boolean(book.currentlyWith);
+    const hasPending = myRequests.some(
+      (r) => (r.bookId?._id || r.bookId) === book._id && r.status === 'pending'
+    );
 
     return (
       <Card
@@ -166,61 +170,64 @@ export default function Books() {
           >
             <Heart className={`h-4 w-4 ${isFav ? 'text-rose-500 fill-rose-500' : 'text-muted-foreground'}`} />
           </button>
-          {outOfStock && (
+          <Badge variant="outline" className="absolute top-2 left-2 z-20 bg-background/80 backdrop-blur-md text-xs font-semibold">
+            <Hash className="h-3 w-3 mr-0.5" />{book.bookCode}
+          </Badge>
+          {isIssued && (
             <div className="absolute inset-0 bg-background/80 flex items-center justify-center z-10 backdrop-blur-sm">
-              <Badge variant="destructive" className="text-sm shadow-lg">Out of Stock</Badge>
+              <Badge variant="destructive" className="text-xs shadow-lg">
+                With {book.currentlyWith?.name || 'User'}
+              </Badge>
             </div>
           )}
-          {book.imageUrl ? (
-            <img src={book.imageUrl} alt={book.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+          {details.imageUrl ? (
+            <img src={details.imageUrl} alt={details.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
           ) : (
             <BookOpen className="h-14 w-14 text-muted-foreground/30" />
           )}
         </div>
 
         <CardHeader className="p-4 pb-2">
-          <CardTitle className="text-lg line-clamp-1">{book.title}</CardTitle>
-          {book.author && (
-            <p className="text-xs text-muted-foreground">by {book.author}</p>
-          )}
-          <Badge variant="secondary" className="w-fit mt-1">{book.category}</Badge>
+          <CardTitle className="text-lg line-clamp-1">{details.name || 'Untitled Book'}</CardTitle>
+          {details.author && <p className="text-xs text-muted-foreground">Author: {details.author}</p>}
+          <Badge variant="secondary" className="w-fit mt-1">{details.category || 'Other'}</Badge>
         </CardHeader>
 
-        <CardContent className="p-4 pt-2 flex-1">
-          <p className="text-sm text-muted-foreground line-clamp-2">{book.description || 'No description provided.'}</p>
+        <CardContent className="p-4 pt-2 flex-1 space-y-2">
+          {details.details && (
+            <p className="text-xs text-muted-foreground line-clamp-2">{details.details}</p>
+          )}
+          <div className="rounded-lg bg-slate-100/70 dark:bg-slate-900/60 p-2.5 text-xs space-y-1">
+            <div className="flex items-center gap-1.5 text-muted-foreground">
+              <Building2 className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">
+                <strong className="text-foreground">{library.name || 'Unknown Library'}</strong>
+                {library.school ? ` (${library.school})` : ''}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 text-muted-foreground">
+              <User className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                {isIssued ? `Currently with: ${book.currentlyWith?.name || 'User'}` : 'Available in Library'}
+              </span>
+            </div>
+          </div>
         </CardContent>
 
-        <CardFooter className="p-4 pt-0 flex flex-col gap-3 border-t border-white/10 mt-2">
-          <div className="w-full flex items-center justify-between text-sm pt-3">
-            <div>
-              <span className="text-muted-foreground">Avail: </span>
-              <span className={book.availableQuantity > 0 ? 'font-bold text-green-600 dark:text-green-400' : 'font-bold text-destructive'}>
-                {book.availableQuantity}
-              </span>
-              <span className="text-muted-foreground text-xs ml-1">/ {book.totalQuantity}</span>
-            </div>
-            {!outOfStock && (
-              <div className="flex items-center gap-1.5">
-                <label className="text-xs text-muted-foreground">Qty:</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={book.availableQuantity}
-                  value={qty}
-                  onChange={(e) => handleQtyChange(book._id, e.target.value, book.availableQuantity)}
-                  className="h-8 w-16 rounded-md border border-input bg-background/50 px-2 text-xs"
-                />
-              </div>
-            )}
-          </div>
-
+        <CardFooter className="p-4 pt-0 border-t border-white/10 mt-2">
           <Button
             size="sm"
-            className="w-full rounded-full shadow-md"
-            disabled={outOfStock || requestingId === book._id}
+            className="w-full rounded-full shadow-md mt-3"
+            disabled={isIssued || hasPending || requestingId === book._id}
             onClick={() => handleRequestBook(book)}
           >
-            {requestingId === book._id ? 'Requesting...' : outOfStock ? 'Out of Stock' : 'Request Book'}
+            {requestingId === book._id
+              ? 'Requesting...'
+              : hasPending
+              ? 'Request Pending'
+              : isIssued
+              ? 'Currently Unavailable'
+              : 'Request Book'}
           </Button>
         </CardFooter>
       </Card>
@@ -235,7 +242,7 @@ export default function Books() {
             <BookOpen className="h-8 w-8 text-primary" />
             Books Library
           </h1>
-          <p className="text-muted-foreground">Browse books, mark your favourites, and submit book requests.</p>
+          <p className="text-muted-foreground">Browse physical book copies by library, mark favourites, and request books.</p>
         </div>
 
         <div className="flex gap-2 items-center w-full md:w-auto flex-col sm:flex-row">
@@ -265,7 +272,7 @@ export default function Books() {
             <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
             <input
               type="text"
-              placeholder="Search books..."
+              placeholder="Search books, ID, library..."
               className="h-10 w-full rounded-full border border-white/20 bg-white/40 dark:bg-slate-900/40 backdrop-blur-md pl-9 pr-4 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -321,9 +328,9 @@ export default function Books() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Book Title</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead>Quantity</TableHead>
+                    <TableHead>Book ID</TableHead>
+                    <TableHead>Book Name</TableHead>
+                    <TableHead>Library</TableHead>
                     <TableHead>Requested On</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
@@ -331,11 +338,11 @@ export default function Books() {
                 <TableBody>
                   {myRequests.map((req) => (
                     <TableRow key={req._id}>
-                      <TableCell className="font-medium">{req.bookId?.title || 'Deleted Book'}</TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{req.bookId?.category || '-'}</Badge>
+                      <TableCell className="font-mono text-xs">{req.bookId?.bookCode || '-'}</TableCell>
+                      <TableCell className="font-medium">{req.bookId?.bookDetailsId?.name || 'Deleted Book'}</TableCell>
+                      <TableCell className="text-muted-foreground text-xs">
+                        {req.bookId?.libraryId?.name || '-'}
                       </TableCell>
-                      <TableCell>{req.quantity}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {req.createdAt ? format(new Date(req.createdAt), 'MMM d, yyyy h:mm a') : '-'}
                       </TableCell>

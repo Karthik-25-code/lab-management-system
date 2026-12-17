@@ -173,6 +173,21 @@ export default function Subhashithalu() {
                       </div>
                     )}
 
+                    {item.bookDetailsId && (
+                      <div className="rounded-xl bg-indigo-500/5 border border-indigo-500/20 p-3.5 space-y-1">
+                        <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">పుస్తక వివరణ (Book Details):</p>
+                        <p className="text-sm font-medium">
+                          పుస్తకం: {item.bookDetailsId.name}
+                          {item.bookDetailsId.author ? ` — రచయిత: ${item.bookDetailsId.author}` : ''}
+                        </p>
+                        {item.bookDetailsId.details && (
+                          <p className="whitespace-pre-line text-xs text-muted-foreground leading-relaxed">
+                            {item.bookDetailsId.details}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
                     {needsLearnAgain && (
                       <div className="rounded-xl bg-orange-500/10 border border-orange-500/30 p-3 text-sm text-orange-700 dark:text-orange-300 space-y-1">
                         <div className="font-semibold flex items-center gap-1.5">

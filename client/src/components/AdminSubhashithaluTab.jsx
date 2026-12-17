@@ -14,6 +14,7 @@ export default function AdminSubhashithaluTab() {
   const isAdmin = user?.role === 'admin';
 
   const [padhyalu, setPadhyalu] = useState([]);
+  const [bookDetailsList, setBookDetailsList] = useState([]);
   const [requests, setRequests] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -26,6 +27,7 @@ export default function AdminSubhashithaluTab() {
     padhyam: '',
     meaning: '',
     points: 10,
+    bookDetailsId: '',
   });
 
   useEffect(() => {
@@ -34,12 +36,14 @@ export default function AdminSubhashithaluTab() {
 
   const fetchData = async () => {
     try {
-      const [padhyaluRes, reqRes] = await Promise.all([
+      const [padhyaluRes, reqRes, bookDetailsRes] = await Promise.all([
         axios.get('/subhashithalu'),
         axios.get('/subhashithalu/requests'),
+        axios.get('/book-details'),
       ]);
       setPadhyalu(padhyaluRes.data);
       setRequests(reqRes.data);
+      setBookDetailsList(bookDetailsRes.data);
     } catch (error) {
       toast.error(error.response?.data?.error || 'సుభాషితాలను లోడ్ చేయడంలో లోపం');
     } finally {
@@ -49,7 +53,7 @@ export default function AdminSubhashithaluTab() {
 
   const openAddModal = () => {
     setEditingItem(null);
-    setFormData({ title: '', padhyam: '', meaning: '', points: 10 });
+    setFormData({ title: '', padhyam: '', meaning: '', points: 10, bookDetailsId: '' });
     setIsModalOpen(true);
   };
 
@@ -60,6 +64,7 @@ export default function AdminSubhashithaluTab() {
       padhyam: item.padhyam || '',
       meaning: item.meaning || '',
       points: item.points || 10,
+      bookDetailsId: item.bookDetailsId?._id || item.bookDetailsId || '',
     });
     setIsModalOpen(true);
   };
@@ -304,6 +309,17 @@ export default function AdminSubhashithaluTab() {
                     {item.meaning}
                   </p>
                 )}
+                {item.bookDetailsId && (
+                  <div className="rounded-lg bg-indigo-500/5 border border-indigo-500/20 p-2.5 text-xs space-y-0.5">
+                    <p className="font-semibold text-indigo-600 dark:text-indigo-400">
+                      పుస్తక వివరణ: {item.bookDetailsId.name}
+                      {item.bookDetailsId.author ? ` (${item.bookDetailsId.author})` : ''}
+                    </p>
+                    {item.bookDetailsId.details && (
+                      <p className="text-muted-foreground">{item.bookDetailsId.details}</p>
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
           ))}
@@ -367,6 +383,21 @@ export default function AdminSubhashithaluTab() {
                     value={formData.points}
                     onChange={e => setFormData({ ...formData, points: parseInt(e.target.value, 10) || 1 })}
                   />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium">పుస్తక వివరణ (Book Details - ఐచ్ఛికం)</label>
+                  <select
+                    className="flex h-10 w-full rounded-md border border-input bg-background/50 px-3 py-2 text-sm"
+                    value={formData.bookDetailsId}
+                    onChange={e => setFormData({ ...formData, bookDetailsId: e.target.value })}
+                  >
+                    <option value="">-- పుస్తకం ఎంచుకోండి --</option>
+                    {bookDetailsList.map((bd) => (
+                      <option key={bd._id} value={bd._id}>
+                        {bd.name}{bd.author ? ` (${bd.author})` : ''}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
                   <Button variant="outline" type="button" onClick={() => setIsModalOpen(false)}>

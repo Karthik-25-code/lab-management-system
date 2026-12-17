@@ -22,6 +22,11 @@ const subhashithamSchema = new mongoose.Schema(
       required: [true, 'పాయింట్లు అవసరం'],
       min: [1, 'పాయింట్లు కనీసం 1 ఉండాలి'],
     },
+    bookDetailsId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'BookDetails',
+      default: null,
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

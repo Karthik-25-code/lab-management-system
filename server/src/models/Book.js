@@ -2,46 +2,25 @@ const mongoose = require('mongoose');
 
 const bookSchema = new mongoose.Schema(
   {
-    title: {
+    bookCode: {
       type: String,
-      required: [true, 'Book title is required'],
+      required: [true, 'Book ID is required'],
       trim: true,
-      maxlength: [200, 'Title cannot exceed 200 characters'],
     },
-    author: {
-      type: String,
-      trim: true,
-      default: '',
-      maxlength: [150, 'Author cannot exceed 150 characters'],
+    bookDetailsId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'BookDetails',
+      required: [true, 'Book details reference is required'],
     },
-    description: {
-      type: String,
-      trim: true,
-      default: '',
-      maxlength: [500, 'Description cannot exceed 500 characters'],
+    libraryId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Library',
+      required: [true, 'Library reference is required'],
     },
-    category: {
-      type: String,
-      required: [true, 'Category is required'],
-      trim: true,
-      default: 'Other',
-    },
-    imageUrl: {
-      type: String,
-      trim: true,
-      default: '',
-    },
-    totalQuantity: {
-      type: Number,
-      required: [true, 'Total quantity is required'],
-      min: [0, 'Total quantity cannot be negative'],
-      default: 1,
-    },
-    availableQuantity: {
-      type: Number,
-      required: true,
-      min: [0, 'Available quantity cannot be negative'],
-      default: 1,
+    currentlyWith: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
     },
     isActive: {
       type: Boolean,
@@ -53,10 +32,6 @@ const bookSchema = new mongoose.Schema(
   }
 );
 
-bookSchema.pre('save', function () {
-  if (this.availableQuantity > this.totalQuantity) {
-    this.availableQuantity = this.totalQuantity;
-  }
-});
+bookSchema.index({ bookCode: 1, libraryId: 1 }, { unique: true });
 
 module.exports = mongoose.model('Book', bookSchema);
