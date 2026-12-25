@@ -17,6 +17,8 @@ const Book = require('../models/Book');
 const BookRequest = require('../models/BookRequest');
 const BookDetails = require('../models/BookDetails');
 const Library = require('../models/Library');
+const DictionaryWord = require('../models/DictionaryWord');
+const DictionaryQuiz = require('../models/DictionaryQuiz');
 const { protect, restrictTo } = require('../middleware/auth');
 
 const signToken = (id) => {
@@ -1997,6 +1999,402 @@ router.post('/books/requests/:id/return', protect, restrictTo('admin', 'teacher'
     ]);
 
     res.json(bookRequest);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ========================
+// Dictionary & Quiz (Free Dictionary API + Datamuse API)
+// ========================
+
+const DICTIONARY_POINTS_PER_10_WORDS = 50;
+
+const PARTS_OF_SPEECH_POOL = [
+  'noun',
+  'verb',
+  'adjective',
+  'adverb',
+  'pronoun',
+  'preposition',
+  'conjunction',
+  'interjection',
+];
+
+const FALLBACK_MEANINGS_POOL = [
+  'Lacking in quantity, quality, or extent; insufficient.',
+  'To move swiftly on foot or proceed at a rapid pace.',
+  'Showing or characterized by extreme care and effort.',
+  'A state of complete disorder, confusion, or unpredictability.',
+  'Capable of being bent or shaped without breaking.',
+  'Existing only in the imagination; not real or factual.',
+  'To examine something methodically and in great detail.',
+  'Marked by a sudden, unexpected, or dramatic change.',
+  'Having or showing keen mental discernment and good judgment.',
+  'To make something less severe, harmful, or painful.',
+  'Lasting for only a very short period of time.',
+  'Expressing or feeling gratitude, warmth, or appreciation.',
+];
+
+const FALLBACK_WORDS_POOL = [
+  'scarce', 'fragile', 'obscure', 'mundane', 'hostile', 'clumsy',
+  'timid', 'chaotic', 'ancient', 'reluctant', 'vivid', 'hollow',
+  'peculiar', 'sluggish', 'fierce', 'modest', 'rigid', 'sparse',
+];
+
+const shuffleArray = (arr) => {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+};
+
+const fetchWordFromFreeApis = async (rawWord) => {
+  const word = rawWord.trim().toLowerCase();
+  const dictRes = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
+  if (!dictRes.ok) {
+    return null;
+  }
+  const entries = await dictRes.json();
+  if (!Array.isArray(entries) || entries.length === 0) {
+    return null;
+  }
+
+  const entry = entries[0];
+  const meanings = Array.isArray(entry.meanings) ? entry.meanings : [];
+  let chosenMeaning = '';
+  let chosenPos = '';
+  const synSet = new Set();
+  const antSet = new Set();
+
+  for (const m of meanings) {
+    if (!chosenPos && m.partOfSpeech) {
+      chosenPos = m.partOfSpeech.toLowerCase();
+    }
+    if (Array.isArray(m.synonyms)) {
+      m.synonyms.forEach((s) => s && synSet.add(s.toLowerCase()));
+    }
+    if (Array.isArray(m.antonyms)) {
+      m.antonyms.forEach((a) => a && antSet.add(a.toLowerCase()));
+    }
+    if (Array.isArray(m.definitions)) {
+      for (const d of m.definitions) {
+        if (!chosenMeaning && d.definition) {
+          chosenMeaning = d.definition;
+        }
+        if (Array.isArray(d.synonyms)) {
+          d.synonyms.forEach((s) => s && synSet.add(s.toLowerCase()));
+        }
+        if (Array.isArray(d.antonyms)) {
+          d.antonyms.forEach((a) => a && antSet.add(a.toLowerCase()));
+        }
+      }
+    }
+  }
+
+  // Remove the word itself from synonyms if present
+  synSet.delete(word);
+
+  // Fallback to Datamuse API if Free Dictionary API had no synonyms
+  if (synSet.size === 0) {
+    try {
+      const dmRes = await fetch(`https://api.datamuse.com/words?rel_syn=${encodeURIComponent(word)}&max=8`);
+      if (dmRes.ok) {
+        const dmData = await dmRes.json();
+        dmData.forEach((item) => {
+          if (item.word && item.word.toLowerCase() !== word) {
+            synSet.add(item.word.toLowerCase());
+          }
+        });
+      }
+      if (synSet.size === 0) {
+        const mlRes = await fetch(`https://api.datamuse.com/words?ml=${encodeURIComponent(word)}&max=6`);
+        if (mlRes.ok) {
+          const mlData = await mlRes.json();
+          mlData.forEach((item) => {
+            if (item.word && item.word.toLowerCase() !== word) {
+              synSet.add(item.word.toLowerCase());
+            }
+          });
+        }
+      }
+    } catch (_) {
+      // Ignore Datamuse network errors gracefully
+    }
+  }
+
+  if (!chosenMeaning || !chosenPos) {
+    return null;
+  }
+
+  return {
+    word,
+    meaning: chosenMeaning,
+    partOfSpeech: chosenPos,
+    synonyms: Array.from(synSet).slice(0, 10),
+    antonyms: Array.from(antSet).slice(0, 10),
+    phonetic: entry.phonetic || (entry.phonetics?.find((p) => p.text)?.text || ''),
+  };
+};
+
+router.get('/dictionary', protect, async (req, res) => {
+  try {
+    const rawWords = await DictionaryWord.find({ userId: req.user._id }).sort({ createdAt: -1 });
+    const totalWords = rawWords.length;
+    const verifiedWords = rawWords.filter((w) => w.isVerified).length;
+    const unverifiedWords = totalWords - verifiedWords;
+    const rewardedMilestones = req.user.dictionaryRewardedMilestones || 0;
+
+    // Hide meaning, partOfSpeech, and synonyms until the word is verified via quiz
+    const words = rawWords.map((w) => {
+      if (w.isVerified) return w;
+      return {
+        _id: w._id,
+        userId: w.userId,
+        word: w.word,
+        phonetic: w.phonetic,
+        isVerified: w.isVerified,
+        lastQuizScore: w.lastQuizScore,
+        createdAt: w.createdAt,
+      };
+    });
+
+    res.json({
+      words,
+      stats: {
+        totalWords,
+        verifiedWords,
+        unverifiedWords,
+        rewardedMilestones,
+        pointsPerMilestone: DICTIONARY_POINTS_PER_10_WORDS,
+        nextMilestoneTarget: (rewardedMilestones + 1) * 10,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/dictionary', protect, async (req, res) => {
+  try {
+    const rawWord = (req.body.word || '').trim().toLowerCase();
+    if (!rawWord || !/^[a-zA-Z-]+$/.test(rawWord)) {
+      return res.status(400).json({ error: 'Please enter a valid English word (letters only).' });
+    }
+
+    const existing = await DictionaryWord.findOne({ userId: req.user._id, word: rawWord });
+    if (existing) {
+      return res.status(400).json({ error: `"${rawWord}" is already in your dictionary.` });
+    }
+
+    const fetched = await fetchWordFromFreeApis(rawWord);
+    if (!fetched) {
+      return res.status(404).json({ error: `Could not find "${rawWord}" in the English dictionary. Please check the spelling.` });
+    }
+
+    const savedWord = new DictionaryWord({
+      userId: req.user._id,
+      ...fetched,
+    });
+    await savedWord.save();
+    res.status(201).json({
+      _id: savedWord._id,
+      userId: savedWord.userId,
+      word: savedWord.word,
+      phonetic: savedWord.phonetic,
+      isVerified: savedWord.isVerified,
+      lastQuizScore: savedWord.lastQuizScore,
+      createdAt: savedWord.createdAt,
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.delete('/dictionary/:id', protect, async (req, res) => {
+  try {
+    const deleted = await DictionaryWord.findOneAndDelete({
+      _id: req.params.id,
+      userId: req.user._id,
+    });
+    if (!deleted) {
+      return res.status(404).json({ error: 'Word not found in your dictionary' });
+    }
+    res.json({ message: 'Word removed from dictionary' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/dictionary/quiz/start', protect, async (req, res) => {
+  try {
+    const unverifiedWords = await DictionaryWord.find({
+      userId: req.user._id,
+      isVerified: false,
+    })
+      .sort({ createdAt: 1 })
+      .limit(10);
+
+    if (unverifiedWords.length === 0) {
+      return res.status(400).json({ error: 'You have no unverified words to test. Add new English words first!' });
+    }
+
+    const otherDbWords = await DictionaryWord.find({
+      _id: { $nin: unverifiedWords.map((w) => w._id) },
+    })
+      .select('word meaning')
+      .limit(30);
+
+    const dbMeanings = otherDbWords.map((w) => w.meaning).filter(Boolean);
+    const allMeaningsPool = [...dbMeanings, ...FALLBACK_MEANINGS_POOL];
+
+    const clientQuestions = [];
+    const serverQuestions = [];
+
+    unverifiedWords.forEach((wordDoc, idx) => {
+      // 1. Meaning Question
+      const wrongMeanings = shuffleArray(
+        allMeaningsPool.filter((m) => m.toLowerCase() !== wordDoc.meaning.toLowerCase())
+      ).slice(0, 3);
+      const meaningQId = `${wordDoc._id}_meaning_${idx}`;
+      const meaningOptions = shuffleArray([wordDoc.meaning, ...wrongMeanings]);
+
+      clientQuestions.push({
+        questionId: meaningQId,
+        wordId: wordDoc._id,
+        word: wordDoc.word,
+        type: 'meaning',
+        prompt: `What is the meaning of "${wordDoc.word}"?`,
+        options: meaningOptions,
+      });
+      serverQuestions.push({
+        questionId: meaningQId,
+        wordId: wordDoc._id,
+        word: wordDoc.word,
+        type: 'meaning',
+        correctAnswer: wordDoc.meaning,
+      });
+
+      // 2. Parts of Speech Question
+      const correctPos = wordDoc.partOfSpeech.toLowerCase();
+      const wrongPos = shuffleArray(
+        PARTS_OF_SPEECH_POOL.filter((p) => p !== correctPos)
+      ).slice(0, 3);
+      const posQId = `${wordDoc._id}_pos_${idx}`;
+      const posOptions = shuffleArray([correctPos, ...wrongPos]);
+
+      clientQuestions.push({
+        questionId: posQId,
+        wordId: wordDoc._id,
+        word: wordDoc.word,
+        type: 'partOfSpeech',
+        prompt: `What part of speech is "${wordDoc.word}"?`,
+        options: posOptions,
+      });
+      serverQuestions.push({
+        questionId: posQId,
+        wordId: wordDoc._id,
+        word: wordDoc.word,
+        type: 'partOfSpeech',
+        correctAnswer: correctPos,
+      });
+    });
+
+    const quiz = new DictionaryQuiz({
+      userId: req.user._id,
+      questions: serverQuestions,
+    });
+    await quiz.save();
+
+    res.json({
+      quizId: quiz._id,
+      wordCount: unverifiedWords.length,
+      questions: clientQuestions,
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/dictionary/quiz/submit', protect, async (req, res) => {
+  try {
+    const { quizId, answers = {} } = req.body;
+    const quiz = await DictionaryQuiz.findOne({ _id: quizId, userId: req.user._id });
+    if (!quiz) {
+      return res.status(404).json({ error: 'Quiz session not found' });
+    }
+    if (quiz.submitted) {
+      return res.status(400).json({ error: 'This quiz has already been submitted' });
+    }
+
+    const wordMap = new Map();
+    for (const q of quiz.questions) {
+      const wId = q.wordId.toString();
+      if (!wordMap.has(wId)) {
+        wordMap.set(wId, {
+          wordId: q.wordId,
+          word: q.word,
+          correctCount: 0,
+          totalQuestions: 0,
+          details: [],
+        });
+      }
+      const entry = wordMap.get(wId);
+      const userAnswer = answers[q.questionId] || '';
+      const isCorrect = userAnswer.toLowerCase() === q.correctAnswer.toLowerCase();
+      if (isCorrect) entry.correctCount += 1;
+      entry.totalQuestions += 1;
+      entry.details.push({
+        questionId: q.questionId,
+        type: q.type,
+        userAnswer,
+        correctAnswer: q.correctAnswer,
+        isCorrect,
+      });
+    }
+
+    const wordResults = [];
+    for (const entry of wordMap.values()) {
+      const meaningDetail = entry.details.find((d) => d.type === 'meaning');
+      const passed = Boolean(meaningDetail?.isCorrect);
+      await DictionaryWord.findByIdAndUpdate(entry.wordId, {
+        isVerified: passed,
+        lastQuizScore: entry.correctCount,
+      });
+      wordResults.push({ ...entry, passed });
+    }
+
+    quiz.submitted = true;
+    await quiz.save();
+
+    // Check 10-word verified milestones for Store reward points
+    const totalVerified = await DictionaryWord.countDocuments({
+      userId: req.user._id,
+      isVerified: true,
+    });
+    const newMilestones = Math.floor(totalVerified / 10);
+    const currentUser = await User.findById(req.user._id);
+    const prevMilestones = currentUser.dictionaryRewardedMilestones || 0;
+
+    let pointsAwarded = 0;
+    if (newMilestones > prevMilestones) {
+      const earnedMilestones = newMilestones - prevMilestones;
+      pointsAwarded = earnedMilestones * DICTIONARY_POINTS_PER_10_WORDS;
+      currentUser.points = (currentUser.points || 0) + pointsAwarded;
+      currentUser.dictionaryRewardedMilestones = newMilestones;
+      await currentUser.save();
+    }
+
+    res.json({
+      wordResults,
+      passedCount: wordResults.filter((r) => r.passed).length,
+      totalTested: wordResults.length,
+      totalVerifiedWords: totalVerified,
+      pointsAwarded,
+      totalPoints: currentUser.points,
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

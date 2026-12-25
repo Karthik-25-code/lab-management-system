@@ -102,6 +102,11 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    dictionaryRewardedMilestones: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   {
     timestamps: true,

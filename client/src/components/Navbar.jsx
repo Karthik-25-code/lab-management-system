@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BeakerIcon, ShoppingCart, LogOut, Package, Menu, Sun, Moon, BookOpen, ShoppingBag, Award, Library, UserCircle } from 'lucide-react';
+import { BeakerIcon, ShoppingCart, LogOut, Package, Menu, Sun, Moon, BookOpen, ShoppingBag, Award, Library, UserCircle, BookA } from 'lucide-react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { useAppContext } from '../context/AppContext';
@@ -47,7 +47,7 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="sticky top-0 z-40 w-full border-b border-white/10 bg-white/40 dark:bg-slate-950/40 backdrop-blur-xl supports-[backdrop-filter]:bg-white/40 shadow-sm">
+    <nav className="sticky top-0 z-40 w-full border-b border-white/10 dark:border-slate-800/80 bg-white/70 dark:bg-slate-950/80 backdrop-blur-xl supports-[backdrop-filter]:bg-white/60 dark:supports-[backdrop-filter]:bg-slate-950/75 shadow-sm">
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-8">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary/70 text-primary-foreground shadow-md">
@@ -160,6 +160,15 @@ export default function Navbar() {
                 )}
               >
                 <Library className="h-4 w-4" /> Books
+              </Link>
+              <Link
+                to="/dictionary"
+                className={cn(
+                  "text-sm font-medium transition-colors hover:text-primary flex items-center gap-1",
+                  location.pathname === '/dictionary' ? "text-primary font-semibold" : "text-muted-foreground"
+                )}
+              >
+                <BookA className="h-4 w-4" /> Dictionary
               </Link>
               <Link
                 to="/profile"
@@ -294,6 +303,13 @@ export default function Navbar() {
             className={cn("p-2 rounded-md hover:bg-muted font-medium flex items-center gap-2", location.pathname === '/books' ? "text-primary bg-muted/50" : "text-muted-foreground")}
           >
             <Library className="h-4 w-4" /> Books
+          </Link>
+          <Link
+            to="/dictionary"
+            onClick={() => setMobileMenuOpen(false)}
+            className={cn("p-2 rounded-md hover:bg-muted font-medium flex items-center gap-2", location.pathname === '/dictionary' ? "text-primary bg-muted/50" : "text-muted-foreground")}
+          >
+            <BookA className="h-4 w-4" /> Dictionary
           </Link>
           <Link
             to="/profile"
