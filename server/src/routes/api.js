@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const https = require('https');
 const jwt = require('jsonwebtoken');
 const Component = require('../models/Component');
 const RentalTransaction = require('../models/RentalTransaction');
@@ -2051,92 +2052,130 @@ const shuffleArray = (arr) => {
   return copy;
 };
 
-const fetchWordFromFreeApis = async (rawWord) => {
-  const word = rawWord.trim().toLowerCase();
-  const dictRes = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`);
-  if (!dictRes.ok) {
-    return null;
-  }
-  const entries = await dictRes.json();
-  if (!Array.isArray(entries) || entries.length === 0) {
-    return null;
-  }
-
-  const entry = entries[0];
-  const meanings = Array.isArray(entry.meanings) ? entry.meanings : [];
-  let chosenMeaning = '';
-  let chosenPos = '';
-  const synSet = new Set();
-  const antSet = new Set();
-
-  for (const m of meanings) {
-    if (!chosenPos && m.partOfSpeech) {
-      chosenPos = m.partOfSpeech.toLowerCase();
-    }
-    if (Array.isArray(m.synonyms)) {
-      m.synonyms.forEach((s) => s && synSet.add(s.toLowerCase()));
-    }
-    if (Array.isArray(m.antonyms)) {
-      m.antonyms.forEach((a) => a && antSet.add(a.toLowerCase()));
-    }
-    if (Array.isArray(m.definitions)) {
-      for (const d of m.definitions) {
-        if (!chosenMeaning && d.definition) {
-          chosenMeaning = d.definition;
-        }
-        if (Array.isArray(d.synonyms)) {
-          d.synonyms.forEach((s) => s && synSet.add(s.toLowerCase()));
-        }
-        if (Array.isArray(d.antonyms)) {
-          d.antonyms.forEach((a) => a && antSet.add(a.toLowerCase()));
-        }
-      }
-    }
-  }
-
-  // Remove the word itself from synonyms if present
-  synSet.delete(word);
-
-  // Fallback to Datamuse API if Free Dictionary API had no synonyms
-  if (synSet.size === 0) {
-    try {
-      const dmRes = await fetch(`https://api.datamuse.com/words?rel_syn=${encodeURIComponent(word)}&max=8`);
-      if (dmRes.ok) {
-        const dmData = await dmRes.json();
-        dmData.forEach((item) => {
-          if (item.word && item.word.toLowerCase() !== word) {
-            synSet.add(item.word.toLowerCase());
+const httpGetJson = (url, timeoutMs = 5000) => {
+  return new Promise((resolve, reject) => {
+    const req = https.get(
+      url,
+      {
+        headers: {
+          'User-Agent': 'LabManagementSystem/1.0',
+          Accept: 'application/json',
+        },
+        timeout: timeoutMs,
+      },
+      (res) => {
+        let data = '';
+        res.on('data', (chunk) => {
+          data += chunk;
+        });
+        res.on('end', () => {
+          if (res.statusCode < 200 || res.statusCode >= 300) {
+            return resolve(null);
+          }
+          try {
+            resolve(JSON.parse(data));
+          } catch (e) {
+            resolve(null);
           }
         });
       }
-      if (synSet.size === 0) {
-        const mlRes = await fetch(`https://api.datamuse.com/words?ml=${encodeURIComponent(word)}&max=6`);
-        if (mlRes.ok) {
-          const mlData = await mlRes.json();
-          mlData.forEach((item) => {
-            if (item.word && item.word.toLowerCase() !== word) {
-              synSet.add(item.word.toLowerCase());
-            }
-          });
+    );
+    req.on('timeout', () => {
+      req.destroy();
+      resolve(null);
+    });
+    req.on('error', () => resolve(null));
+  });
+};
+
+const DATAMUSE_POS_MAP = {
+  n: 'noun',
+  v: 'verb',
+  adj: 'adjective',
+  adv: 'adverb',
+};
+
+const fetchWordFromFreeApis = async (rawWord) => {
+  const word = rawWord.trim().toLowerCase();
+
+  // 1. Primary: Free Dictionary API (via Node https, works on all Node versions)
+  const entries = await httpGetJson(
+    `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`,
+    5000
+  );
+
+  if (Array.isArray(entries) && entries.length > 0) {
+    const entry = entries[0];
+    const meanings = Array.isArray(entry.meanings) ? entry.meanings : [];
+    let chosenMeaning = '';
+    let chosenPos = '';
+    const synSet = new Set();
+    const antSet = new Set();
+
+    for (const m of meanings) {
+      if (!chosenPos && m.partOfSpeech) {
+        chosenPos = m.partOfSpeech.toLowerCase();
+      }
+      if (Array.isArray(m.synonyms)) {
+        m.synonyms.forEach((s) => s && synSet.add(s.toLowerCase()));
+      }
+      if (Array.isArray(m.antonyms)) {
+        m.antonyms.forEach((a) => a && antSet.add(a.toLowerCase()));
+      }
+      if (Array.isArray(m.definitions)) {
+        for (const d of m.definitions) {
+          if (!chosenMeaning && d.definition) {
+            chosenMeaning = d.definition;
+          }
+          if (Array.isArray(d.synonyms)) {
+            d.synonyms.forEach((s) => s && synSet.add(s.toLowerCase()));
+          }
+          if (Array.isArray(d.antonyms)) {
+            d.antonyms.forEach((a) => a && antSet.add(a.toLowerCase()));
+          }
         }
       }
-    } catch (_) {
-      // Ignore Datamuse network errors gracefully
+    }
+
+    synSet.delete(word);
+
+    if (chosenMeaning && chosenPos) {
+      return {
+        word,
+        meaning: chosenMeaning,
+        partOfSpeech: chosenPos,
+        synonyms: Array.from(synSet).slice(0, 10),
+        antonyms: Array.from(antSet).slice(0, 10),
+        phonetic: entry.phonetic || (entry.phonetics?.find((p) => p.text)?.text || ''),
+      };
     }
   }
 
-  if (!chosenMeaning || !chosenPos) {
-    return null;
+  // 2. Fallback: Datamuse API (if Free Dictionary API is rate-limited or unreachable)
+  const dmEntries = await httpGetJson(
+    `https://api.datamuse.com/words?sp=${encodeURIComponent(word)}&md=dp&max=1`,
+    5000
+  );
+  if (Array.isArray(dmEntries) && dmEntries.length > 0) {
+    const match = dmEntries[0];
+    if (match.word && match.word.toLowerCase() === word && Array.isArray(match.defs) && match.defs.length > 0) {
+      const [rawPos, ...rest] = match.defs[0].split('\t');
+      const meaning = rest.join('\t').trim();
+      const partOfSpeech = DATAMUSE_POS_MAP[rawPos?.trim()] || 'noun';
+      if (meaning) {
+        return {
+          word,
+          meaning,
+          partOfSpeech,
+          synonyms: [],
+          antonyms: [],
+          phonetic: '',
+        };
+      }
+    }
   }
 
-  return {
-    word,
-    meaning: chosenMeaning,
-    partOfSpeech: chosenPos,
-    synonyms: Array.from(synSet).slice(0, 10),
-    antonyms: Array.from(antSet).slice(0, 10),
-    phonetic: entry.phonetic || (entry.phonetics?.find((p) => p.text)?.text || ''),
-  };
+  return null;
 };
 
 router.get('/dictionary', protect, async (req, res) => {
