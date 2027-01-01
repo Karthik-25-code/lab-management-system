@@ -12,6 +12,16 @@ const labSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    district: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    school: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     components: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -24,6 +34,12 @@ const labSchema = new mongoose.Schema(
       required: [true, 'Lab manager is required'],
     },
     assistants: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+      },
+    ],
+    students: [
       {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',

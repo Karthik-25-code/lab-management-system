@@ -27,25 +27,25 @@
   }
  
   .dark {
-    --background: 222.2 84% 4.9%;
+    --background: 0 0% 0%;
     --foreground: 210 40% 98%;
-    --card: 222.2 84% 6.5%;
+    --card: 240 10% 4%;
     --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 6.5%;
+    --popover: 240 10% 5%;
     --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
+    --primary: 199 89% 55%;
+    --primary-foreground: 222 47% 6%;
+    --secondary: 240 6% 14%;
     --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
+    --muted: 240 6% 12%;
+    --muted-foreground: 240 5% 68%;
+    --accent: 240 6% 16%;
     --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
+    --border: 240 6% 18%;
+    --input: 240 6% 18%;
+    --ring: 199 89% 55%;
   }
 }
  
@@ -63,13 +63,31 @@
     background-attachment: fixed;
   }
 
+  html.dark,
   .dark body {
+    background-color: #000000;
+    color: #f8fafc;
     background-image: 
-      radial-gradient(circle at 50% 0%, hsl(217.2 91.2% 59.8% / 0.09) 0%, transparent 55%),
-      linear-gradient(to right, hsl(215 20.2% 65.1% / 0.04) 1px, transparent 1px),
-      linear-gradient(to bottom, hsl(215 20.2% 65.1% / 0.04) 1px, transparent 1px);
-    background-size: 100% 100%, 30px 30px, 30px 30px;
+      radial-gradient(circle at 50% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 55%),
+      radial-gradient(circle at 85% 90%, rgba(167, 139, 250, 0.06) 0%, transparent 45%),
+      linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
     background-attachment: fixed;
+  }
+
+  .dark select,
+  .dark option,
+  .dark input,
+  .dark textarea {
+    background-color: #09090b;
+    color: #f4f4f5;
+    border-color: #27272a;
+  }
+
+  .dark input::placeholder,
+  .dark textarea::placeholder {
+    color: #71717a;
   }
 
   body, .font-sans {

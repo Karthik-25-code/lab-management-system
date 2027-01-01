@@ -1012,18 +1012,27 @@ router.post('/lab-requests/:id/action', protect, async (req, res) => {
 
 router.post('/labs', protect, restrictTo('admin', 'teacher'), async (req, res) => {
   try {
-    const { name, description, components, manager, assistants } = req.body;
+    const { name, description, district, school, components, manager, assistants, students } = req.body;
     if (!name || !manager) {
       return res.status(400).json({ error: 'Lab name and manager are required' });
     }
     const lab = new Lab({
       name,
       description,
+      district: district || '',
+      school: school || '',
       components: components || [],
       manager,
-      assistants: assistants || []
+      assistants: assistants || [],
+      students: students || [],
     });
     await lab.save();
+    await lab.populate([
+      { path: 'components', select: 'name category totalQuantity availableQuantity imageUrl' },
+      { path: 'manager', select: 'name email role' },
+      { path: 'assistants', select: 'name email role' },
+      { path: 'students', select: 'name email studentId role' },
+    ]);
     res.status(201).json(lab);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -1033,10 +1042,22 @@ router.post('/labs', protect, restrictTo('admin', 'teacher'), async (req, res) =
 
 router.get('/labs', protect, async (req, res) => {
   try {
-    const labs = await Lab.find()
+    const query = {};
+    if (req.user.role === 'student') {
+      query.students = req.user._id;
+    }
+    if (req.query.district) {
+      query.district = new RegExp(req.query.district, 'i');
+    }
+    if (req.query.school) {
+      query.school = new RegExp(req.query.school, 'i');
+    }
+
+    const labs = await Lab.find(query)
       .populate('components', 'name category totalQuantity availableQuantity imageUrl')
       .populate('manager', 'name email role')
-      .populate('assistants', 'name email role');
+      .populate('assistants', 'name email role')
+      .populate('students', 'name email studentId role');
     res.json(labs);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -1049,9 +1070,16 @@ router.get('/labs/:id', protect, async (req, res) => {
     const lab = await Lab.findById(req.params.id)
       .populate('components', 'name category totalQuantity availableQuantity imageUrl')
       .populate('manager', 'name email role')
-      .populate('assistants', 'name email role');
+      .populate('assistants', 'name email role')
+      .populate('students', 'name email studentId role');
     if (!lab) {
       return res.status(404).json({ error: 'Lab not found' });
+    }
+    if (
+      req.user.role === 'student' &&
+      !(lab.students || []).some((s) => (s._id || s).toString() === req.user._id.toString())
+    ) {
+      return res.status(403).json({ error: 'You are not assigned to this lab' });
     }
     res.json(lab);
   } catch (error) {
@@ -1075,19 +1103,27 @@ router.put('/labs/:id', protect, async (req, res) => {
       return res.status(403).json({ error: 'You do not have permission to modify this lab' });
     }
 
-    const { name, description, components, manager, assistants } = req.body;
+    const { name, description, district, school, components, manager, assistants, students } = req.body;
     if (name) lab.name = name;
     if (description !== undefined) lab.description = description;
+    if (district !== undefined) lab.district = district;
+    if (school !== undefined) lab.school = school;
     if (components) lab.components = components;
     if (manager) {
-      
       if (req.user.role === 'admin' || req.user.role === 'teacher') {
         lab.manager = manager;
       }
     }
     if (assistants) lab.assistants = assistants;
+    if (students) lab.students = students;
 
     await lab.save();
+    await lab.populate([
+      { path: 'components', select: 'name category totalQuantity availableQuantity imageUrl' },
+      { path: 'manager', select: 'name email role' },
+      { path: 'assistants', select: 'name email role' },
+      { path: 'students', select: 'name email studentId role' },
+    ]);
     res.json(lab);
   } catch (error) {
     res.status(500).json({ error: error.message });

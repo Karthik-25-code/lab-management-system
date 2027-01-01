@@ -291,11 +291,11 @@ export default function Lectures() {
               return (
                 <Card 
                   key={lecture._id} 
-                  className={`cursor-pointer transition-all hover:bg-white/80 ${
+                  className={`cursor-pointer transition-all hover:bg-white/80 dark:hover:bg-zinc-900/90 ${
                     isSelected 
-                      ? 'border-primary ring-1 ring-primary shadow-md' 
-                      : 'bg-white/40 backdrop-blur-md border-white/20'
-                  } ${!unlocked ? 'opacity-65 bg-slate-100/50' : ''}`}
+                      ? 'border-primary ring-1 ring-primary shadow-md bg-white/80 dark:bg-zinc-900/90' 
+                      : 'bg-white/40 dark:bg-zinc-950/75 backdrop-blur-md border-white/20 dark:border-zinc-800/80'
+                  } ${!unlocked ? 'opacity-65 bg-slate-100/50 dark:bg-zinc-950/50' : ''}`}
                   onClick={() => setSelectedLecture(lecture)}
                 >
                   <CardHeader className="p-4 space-y-2">
@@ -310,7 +310,7 @@ export default function Lectures() {
                       </span>
                       
                       {isCompleted && (
-                        <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 bg-green-50 text-green-600 border-green-200 flex-shrink-0">
+                        <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 bg-green-50 dark:bg-emerald-950/50 text-green-600 dark:text-emerald-400 border-green-200 dark:border-emerald-800/60 flex-shrink-0">
                           Done
                         </Badge>
                       )}
@@ -346,7 +346,7 @@ export default function Lectures() {
         <div className="lg:col-span-2">
           {selectedLecture ? (
             // Detail Card
-            <Card className="bg-white/60 backdrop-blur-xl border-white/20 shadow-xl overflow-hidden animate-in slide-in-from-right-8">
+            <Card className="bg-white/60 dark:bg-zinc-950/85 backdrop-blur-xl border-white/20 dark:border-zinc-800/80 shadow-xl overflow-hidden animate-in slide-in-from-right-8">
                 <div className="aspect-video w-full bg-slate-900 relative">
                   {selectedLecture.videoUrl.includes('youtube.com') || selectedLecture.videoUrl.includes('youtu.be') ? (
                     <iframe 
@@ -459,7 +459,7 @@ export default function Lectures() {
                 <CardContent className="space-y-6 pt-6">
                   {selectedLecture.prerequisites && selectedLecture.prerequisites.length > 0 && (
                     <div className="space-y-2">
-                      <h3 className="font-semibold text-base flex items-center gap-2 text-slate-700">
+                      <h3 className="font-semibold text-base flex items-center gap-2 text-slate-700 dark:text-zinc-200">
                         Prerequisites Completed
                       </h3>
                       <div className="flex flex-wrap gap-2">
@@ -481,8 +481,8 @@ export default function Lectures() {
                   )}
 
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                      <h3 className="font-semibold text-lg text-slate-800">Required Equipment</h3>
+                    <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-2">
+                      <h3 className="font-semibold text-lg text-slate-800 dark:text-zinc-100">Required Equipment</h3>
                       {selectedLecture.requiredEquipment && selectedLecture.requiredEquipment.length > 0 && (
                         <Button 
                           size="sm" 
@@ -498,15 +498,15 @@ export default function Lectures() {
                     {selectedLecture.requiredEquipment && selectedLecture.requiredEquipment.length > 0 ? (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {selectedLecture.requiredEquipment.map(item => (
-                          <div key={item._id} className="flex items-center justify-between p-3 rounded-xl border border-slate-200/60 bg-white/50 shadow-sm hover:border-slate-300 transition-colors">
+                          <div key={item._id} className="flex items-center justify-between p-3 rounded-xl border border-slate-200/60 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/70 shadow-sm hover:border-slate-300 dark:hover:border-zinc-700 transition-colors">
                             <div className="flex items-center gap-3">
                               {item.imageUrl ? (
-                                <img src={item.imageUrl} alt={item.name} className="h-10 w-10 rounded-lg object-cover border" />
+                                <img src={item.imageUrl} alt={item.name} className="h-10 w-10 rounded-lg object-cover border dark:border-zinc-700" />
                               ) : (
-                                <div className="h-10 w-10 rounded-lg bg-slate-100 flex items-center justify-center text-[10px] text-muted-foreground border">No img</div>
+                                <div className="h-10 w-10 rounded-lg bg-slate-100 dark:bg-zinc-800 flex items-center justify-center text-[10px] text-muted-foreground border dark:border-zinc-700">No img</div>
                               )}
                               <div>
-                                <p className="font-semibold text-sm text-slate-800">{item.name}</p>
+                                <p className="font-semibold text-sm text-slate-800 dark:text-zinc-100">{item.name}</p>
                                 <p className="text-xs text-muted-foreground">Available: {item.availableQuantity}</p>
                               </div>
                             </div>
@@ -548,7 +548,7 @@ export default function Lectures() {
                           
                           {/* Pending Requests for this specific lecture */}
                           <div className="space-y-2">
-                            <h4 className="text-xs font-semibold text-slate-700 uppercase tracking-wider">Pending Explanation Requests from Classmates</h4>
+                            <h4 className="text-xs font-semibold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">Pending Explanation Requests from Classmates</h4>
                             {explanationRequests.filter(r => r.lectureId?._id === selectedLecture._id && r.status === 'pending').length === 0 ? (
                               <p className="text-xs text-muted-foreground italic">No classmate is currently requesting an explanation for this lab.</p>
                             ) : (
@@ -574,7 +574,7 @@ export default function Lectures() {
                           {/* Active tutoring by current user for this specific lab */}
                           {explanationRequests.filter(r => r.lectureId?._id === selectedLecture._id && r.explainerId?._id === user._id && r.status === 'accepted').length > 0 && (
                             <div className="space-y-2 pt-2 border-t border-emerald-100/50">
-                              <h4 className="text-xs font-semibold text-slate-700 uppercase tracking-wider">Your Active Explanations (This Lab)</h4>
+                              <h4 className="text-xs font-semibold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">Your Active Explanations (This Lab)</h4>
                               <div className="space-y-2">
                                 {explanationRequests
                                   .filter(r => r.lectureId?._id === selectedLecture._id && r.explainerId?._id === user._id && r.status === 'accepted')
@@ -638,7 +638,7 @@ export default function Lectures() {
                       {/* Overall Active Peer Explanations (Any Lab) */}
                       {explanationRequests.filter(r => r.explainerId?._id === user._id && r.status === 'accepted' && r.lectureId?._id !== selectedLecture._id).length > 0 && (
                         <div className="space-y-2 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 p-4 rounded-xl">
-                          <h4 className="text-xs font-semibold text-slate-700 uppercase tracking-wider">Your Active Explanations (Other Labs)</h4>
+                          <h4 className="text-xs font-semibold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">Your Active Explanations (Other Labs)</h4>
                           <div className="space-y-2 max-h-36 overflow-y-auto">
                             {explanationRequests
                               .filter(r => r.explainerId?._id === user._id && r.status === 'accepted' && r.lectureId?._id !== selectedLecture._id)
@@ -710,7 +710,7 @@ export default function Lectures() {
                 </CardContent>
               </Card>
           ) : (
-            <div className="flex items-center justify-center h-full min-h-[300px] border border-dashed rounded-xl border-slate-200 bg-white/20">
+            <div className="flex items-center justify-center h-full min-h-[300px] border border-dashed rounded-xl border-slate-200 dark:border-zinc-800 bg-white/20 dark:bg-zinc-950/60">
               <p className="text-muted-foreground">Select a lecture to view details</p>
             </div>
           )}

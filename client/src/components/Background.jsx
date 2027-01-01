@@ -105,21 +105,26 @@ export default function Background() {
       draw(isDarkTheme) {
         ctx.beginPath();
         const baseColor = isDarkTheme 
-          ? 'rgba(56, 189, 248, ' 
+          ? 'rgba(34, 211, 238, ' 
           : 'rgba(79, 70, 229, '; 
         
         
         const alpha = isDarkTheme 
-          ? 0.45 + Math.sin(this.pulsePhase) * 0.25 
+          ? 0.65 + Math.sin(this.pulsePhase) * 0.25 
           : 0.35 + Math.sin(this.pulsePhase) * 0.2;
+        if (isDarkTheme) {
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = 'rgba(34, 211, 238, 0.7)';
+        }
         ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
         ctx.fillStyle = `${baseColor}${alpha})`;
         ctx.fill();
+        ctx.shadowBlur = 0;
 
         
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.radius * 0.4, 0, Math.PI * 2);
-        ctx.fillStyle = isDarkTheme ? '#ffffff' : '#312e81';
+        ctx.fillStyle = isDarkTheme ? '#e0f2fe' : '#312e81';
         ctx.fill();
       }
     }
@@ -156,10 +161,10 @@ export default function Background() {
         const halfH = -this.h / 2;
 
         
-        const strokeColor = isDarkTheme ? 'rgba(99, 102, 241, 0.4)' : 'rgba(71, 85, 105, 0.2)';
-        const pinColor = isDarkTheme ? 'rgba(234, 179, 8, 0.4)' : 'rgba(202, 138, 4, 0.4)'; 
-        const bodyBg = isDarkTheme ? 'rgba(15, 23, 42, 0.7)' : 'rgba(255, 255, 255, 0.7)';
-        const textColor = isDarkTheme ? 'rgba(56, 189, 248, 0.6)' : 'rgba(67, 56, 202, 0.6)';
+        const strokeColor = isDarkTheme ? 'rgba(167, 139, 250, 0.65)' : 'rgba(71, 85, 105, 0.2)';
+        const pinColor = isDarkTheme ? 'rgba(251, 191, 36, 0.75)' : 'rgba(202, 138, 4, 0.4)'; 
+        const bodyBg = isDarkTheme ? 'rgba(10, 10, 16, 0.92)' : 'rgba(255, 255, 255, 0.7)';
+        const textColor = isDarkTheme ? 'rgba(103, 232, 249, 0.95)' : 'rgba(67, 56, 202, 0.6)';
 
         
         ctx.fillStyle = pinColor;
@@ -242,9 +247,9 @@ export default function Background() {
         ctx.arc(x, y, this.size, 0, Math.PI * 2);
         
         if (isDarkTheme) {
-          ctx.fillStyle = '#06b6d4'; 
-          ctx.shadowBlur = 12;
-          ctx.shadowColor = '#06b6d4';
+          ctx.fillStyle = '#fbbf24'; 
+          ctx.shadowBlur = 14;
+          ctx.shadowColor = '#fbbf24';
         } else {
           ctx.fillStyle = '#4f46e5'; 
           ctx.shadowBlur = 8;
@@ -309,7 +314,7 @@ export default function Background() {
 
           if (dist < maxDistance) {
             
-            const alpha = (maxDistance - dist) / maxDistance * (isDarkTheme ? 0.35 : 0.28);
+            const alpha = (maxDistance - dist) / maxDistance * (isDarkTheme ? 0.48 : 0.28);
             ctx.beginPath();
             ctx.moveTo(nodeA.x, nodeA.y);
             
@@ -321,7 +326,7 @@ export default function Background() {
             ctx.lineTo(nodeB.x, nodeB.y);
 
             ctx.strokeStyle = isDarkTheme 
-              ? `rgba(56, 189, 248, ${alpha})` 
+              ? `rgba(34, 211, 238, ${alpha})` 
               : `rgba(99, 102, 241, ${alpha})`; 
             ctx.stroke();
 
@@ -336,12 +341,12 @@ export default function Background() {
         chips.forEach((chip) => {
           const distToChip = Math.hypot(nodeA.x - (chip.x + chip.w/2), nodeA.y - (chip.y + chip.h/2));
           if (distToChip < 160) {
-            const alpha = (160 - distToChip) / 160 * (isDarkTheme ? 0.25 : 0.22);
+            const alpha = (160 - distToChip) / 160 * (isDarkTheme ? 0.4 : 0.22);
             ctx.beginPath();
             ctx.moveTo(chip.x + chip.w/2, chip.y + chip.h/2);
             ctx.lineTo(nodeA.x, nodeA.y);
             ctx.strokeStyle = isDarkTheme 
-              ? `rgba(168, 85, 247, ${alpha})` 
+              ? `rgba(167, 139, 250, ${alpha})` 
               : `rgba(129, 140, 248, ${alpha})`;
             ctx.stroke();
           }
@@ -351,12 +356,12 @@ export default function Background() {
         if (mouse.x !== null && mouse.y !== null) {
           const distToMouse = Math.hypot(nodeA.x - mouse.x, nodeA.y - mouse.y);
           if (distToMouse < 220) { 
-            const alpha = (220 - distToMouse) / 220 * (isDarkTheme ? 0.65 : 0.45);
+            const alpha = (220 - distToMouse) / 220 * (isDarkTheme ? 0.78 : 0.45);
             ctx.beginPath();
             ctx.moveTo(nodeA.x, nodeA.y);
             ctx.lineTo(mouse.x, mouse.y);
             ctx.strokeStyle = isDarkTheme 
-              ? `rgba(6, 182, 212, ${alpha})` 
+              ? `rgba(232, 121, 249, ${alpha})` 
               : `rgba(79, 70, 229, ${alpha})`; 
             ctx.stroke();
           }
@@ -389,7 +394,9 @@ export default function Background() {
   return (
     <canvas
       ref={canvasRef}
-      className="fixed inset-0 w-full h-full pointer-events-none -z-10 bg-transparent transition-colors duration-500"
+      className={`fixed inset-0 w-full h-full pointer-events-none z-0 transition-colors duration-500 ${
+        isDark ? 'bg-black' : 'bg-transparent'
+      }`}
     />
   );
 }

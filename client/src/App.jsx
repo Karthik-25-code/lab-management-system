@@ -27,31 +27,33 @@ function ProtectedRoute({ children, roles }) {
 
 function App() {
   return (
-    <div className="min-h-screen font-sans antialiased">
+    <div className="min-h-screen font-sans antialiased relative">
       <Background />
-      <Navbar />
-      <CartDrawer />
-      <main className="container mx-auto p-4 md:p-8">
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/" element={<ProtectedRoute><StudentCatalog /></ProtectedRoute>} />
-          <Route path="/lectures" element={<ProtectedRoute><Lectures /></ProtectedRoute>} />
-          <Route path="/rentals" element={<ProtectedRoute><StudentRentals /></ProtectedRoute>} />
-          <Route path="/checkout-overview" element={<ProtectedRoute><CheckoutOverview /></ProtectedRoute>} />
-          <Route path="/admin" element={<ProtectedRoute roles={['admin', 'teacher']}><AdminDashboard /></ProtectedRoute>} />
-          <Route path="/verify-labs" element={<ProtectedRoute><VerifyLabs /></ProtectedRoute>} />
-          <Route path="/labs" element={<ProtectedRoute><LabsList /></ProtectedRoute>} />
-          <Route path="/subhashithalu" element={<ProtectedRoute><Subhashithalu /></ProtectedRoute>} />
-          <Route path="/store" element={<ProtectedRoute><Store /></ProtectedRoute>} />
-          <Route path="/books" element={<ProtectedRoute><Books /></ProtectedRoute>} />
-          <Route path="/dictionary" element={<ProtectedRoute><Dictionary /></ProtectedRoute>} />
-          <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-        </Routes>
-      </main>
+      <div className="relative z-10">
+        <Navbar />
+        <CartDrawer />
+        <main className="container mx-auto p-4 md:p-8">
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/" element={<ProtectedRoute><StudentCatalog /></ProtectedRoute>} />
+            <Route path="/lectures" element={<ProtectedRoute><Lectures /></ProtectedRoute>} />
+            <Route path="/rentals" element={<ProtectedRoute><StudentRentals /></ProtectedRoute>} />
+            <Route path="/checkout-overview" element={<ProtectedRoute><CheckoutOverview /></ProtectedRoute>} />
+            <Route path="/admin" element={<ProtectedRoute roles={['admin', 'teacher']}><AdminDashboard /></ProtectedRoute>} />
+            <Route path="/verify-labs" element={<ProtectedRoute><VerifyLabs /></ProtectedRoute>} />
+            <Route path="/labs" element={<ProtectedRoute><LabsList /></ProtectedRoute>} />
+            <Route path="/subhashithalu" element={<ProtectedRoute><Subhashithalu /></ProtectedRoute>} />
+            <Route path="/store" element={<ProtectedRoute><Store /></ProtectedRoute>} />
+            <Route path="/books" element={<ProtectedRoute><Books /></ProtectedRoute>} />
+            <Route path="/dictionary" element={<ProtectedRoute><Dictionary /></ProtectedRoute>} />
+            <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+          </Routes>
+        </main>
+      </div>
       <Toaster 
         position="top-right" 
         toastOptions={{
-          className: 'bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-white/20 dark:border-slate-800/50 text-slate-900 dark:text-slate-100 shadow-2xl rounded-2xl p-4',
+          className: 'bg-white/90 dark:bg-zinc-900/95 backdrop-blur-md border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-zinc-100 shadow-2xl rounded-2xl p-4',
           success: {
             iconTheme: {
               primary: 'rgb(16 185 129)',

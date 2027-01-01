@@ -3,7 +3,7 @@ import axios from 'axios';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { UserCircle, School, Calendar, GraduationCap, Save, Award, Wallet } from 'lucide-react';
+import { UserCircle, School, Calendar, GraduationCap, Save, Award, Wallet, Trophy, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAppContext } from '../context/AppContext';
 
@@ -66,10 +66,21 @@ export default function Profile() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="outline" className="px-3 py-1.5 bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30">
-            <Award className="h-4 w-4 mr-1.5" /> {user?.points ?? 0} pts
-          </Badge>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2.5 rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-yellow-500/10 to-amber-500/15 px-4 py-2 shadow-sm">
+            <div className="relative flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow">
+              <Trophy className="h-4 w-4" />
+              <Sparkles className="h-3 w-3 absolute -top-1 -right-1 text-amber-300" />
+            </div>
+            <div className="leading-tight">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                Reward Points
+              </div>
+              <div className="text-base font-extrabold text-amber-700 dark:text-amber-300">
+                {user?.points ?? 0} pts
+              </div>
+            </div>
+          </div>
           <Badge variant="outline" className="px-3 py-1.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
             <Wallet className="h-4 w-4 mr-1.5" /> ₹{(user?.walletBalance ?? 0).toFixed(2)}
           </Badge>

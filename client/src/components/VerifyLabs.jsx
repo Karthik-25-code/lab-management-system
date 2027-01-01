@@ -124,20 +124,20 @@ export default function VerifyLabs() {
                       <div>{req.lectureId?.title}</div>
                       <div className="flex gap-2 mt-1.5 flex-wrap">
                         <Badge variant="outline" className={`text-[9px] px-1.5 py-0 ${
-                          req.daStatus === 'approved' ? 'bg-green-50 text-green-600 border-green-200' :
-                          req.daStatus === 'rejected' ? 'bg-red-50 text-red-600 border-red-200' : 'bg-slate-50 text-slate-500 border-slate-200'
+                          req.daStatus === 'approved' ? 'bg-green-50 dark:bg-emerald-950/50 text-green-600 dark:text-emerald-400 border-green-200 dark:border-emerald-800/60' :
+                          req.daStatus === 'rejected' ? 'bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800/60' : 'bg-slate-50 dark:bg-zinc-900 text-slate-500 dark:text-zinc-400 border-slate-200 dark:border-zinc-700'
                         }`}>
                           DA: {req.daStatus === 'approved' ? 'da-verified' : req.daStatus}
                         </Badge>
                         <Badge variant="outline" className={`text-[9px] px-1.5 py-0 ${
-                          req.teacherStatus === 'approved' ? 'bg-green-50 text-green-600 border-green-200' :
-                          req.teacherStatus === 'rejected' ? 'bg-red-50 text-red-600 border-red-200' : 'bg-slate-50 text-slate-500 border-slate-200'
+                          req.teacherStatus === 'approved' ? 'bg-green-50 dark:bg-emerald-950/50 text-green-600 dark:text-emerald-400 border-green-200 dark:border-emerald-800/60' :
+                          req.teacherStatus === 'rejected' ? 'bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800/60' : 'bg-slate-50 dark:bg-zinc-900 text-slate-500 dark:text-zinc-400 border-slate-200 dark:border-zinc-700'
                         }`}>
                           Teacher: {req.teacherStatus}
                         </Badge>
                         <Badge variant="outline" className={`text-[9px] px-1.5 py-0 ${
-                          req.adminStatus === 'approved' ? 'bg-green-50 text-green-600 border-green-200' :
-                          req.adminStatus === 'rejected' ? 'bg-red-50 text-red-600 border-red-200' : 'bg-slate-50 text-slate-500 border-slate-200'
+                          req.adminStatus === 'approved' ? 'bg-green-50 dark:bg-emerald-950/50 text-green-600 dark:text-emerald-400 border-green-200 dark:border-emerald-800/60' :
+                          req.adminStatus === 'rejected' ? 'bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800/60' : 'bg-slate-50 dark:bg-zinc-900 text-slate-500 dark:text-zinc-400 border-slate-200 dark:border-zinc-700'
                         }`}>
                           Admin: {req.adminStatus}
                         </Badge>

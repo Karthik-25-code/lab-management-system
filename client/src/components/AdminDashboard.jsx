@@ -286,8 +286,11 @@ export default function AdminDashboard() {
   const [editingLab, setEditingLab] = useState(null);
   const [labName, setLabName] = useState('');
   const [labDesc, setLabDesc] = useState('');
+  const [labDistrict, setLabDistrict] = useState('');
+  const [labSchool, setLabSchool] = useState('');
   const [labManager, setLabManager] = useState('');
   const [labAssistants, setLabAssistants] = useState([]);
+  const [labStudents, setLabStudents] = useState([]);
   const [labComponents, setLabComponents] = useState([]);
   const [isSavingLab, setIsSavingLab] = useState(false);
 
@@ -537,8 +540,11 @@ export default function AdminDashboard() {
       const payload = {
         name: labName,
         description: labDesc,
+        district: labDistrict,
+        school: labSchool,
         manager: labManager,
         assistants: labAssistants,
+        students: labStudents,
         components: labComponents
       };
       if (editingLab) {
@@ -964,20 +970,20 @@ export default function AdminDashboard() {
                             <div>{req.lectureId?.title}</div>
                             <div className="flex gap-2 mt-1.5 flex-wrap">
                               <Badge variant="outline" className={`text-[9px] px-1 py-0 ${
-                                req.daStatus === 'approved' ? 'bg-green-50 text-green-600 border-green-200' :
-                                req.daStatus === 'rejected' ? 'bg-red-50 text-red-600 border-red-200' : 'bg-slate-50 text-slate-500 border-slate-200'
+                                req.daStatus === 'approved' ? 'bg-green-50 dark:bg-emerald-950/50 text-green-600 dark:text-emerald-400 border-green-200 dark:border-emerald-800/60' :
+                                req.daStatus === 'rejected' ? 'bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800/60' : 'bg-slate-50 dark:bg-zinc-900 text-slate-500 dark:text-zinc-400 border-slate-200 dark:border-zinc-700'
                               }`}>
                                 DA: {req.daStatus === 'approved' ? 'da-verified' : req.daStatus}
                               </Badge>
                               <Badge variant="outline" className={`text-[9px] px-1 py-0 ${
-                                req.teacherStatus === 'approved' ? 'bg-green-50 text-green-600 border-green-200' :
-                                req.teacherStatus === 'rejected' ? 'bg-red-50 text-red-600 border-red-200' : 'bg-slate-50 text-slate-500 border-slate-200'
+                                req.teacherStatus === 'approved' ? 'bg-green-50 dark:bg-emerald-950/50 text-green-600 dark:text-emerald-400 border-green-200 dark:border-emerald-800/60' :
+                                req.teacherStatus === 'rejected' ? 'bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800/60' : 'bg-slate-50 dark:bg-zinc-900 text-slate-500 dark:text-zinc-400 border-slate-200 dark:border-zinc-700'
                               }`}>
                                 Teacher: {req.teacherStatus}
                               </Badge>
                               <Badge variant="outline" className={`text-[9px] px-1 py-0 ${
-                                req.adminStatus === 'approved' ? 'bg-green-50 text-green-600 border-green-200' :
-                                req.adminStatus === 'rejected' ? 'bg-red-50 text-red-600 border-red-200' : 'bg-slate-50 text-slate-500 border-slate-200'
+                                req.adminStatus === 'approved' ? 'bg-green-50 dark:bg-emerald-950/50 text-green-600 dark:text-emerald-400 border-green-200 dark:border-emerald-800/60' :
+                                req.adminStatus === 'rejected' ? 'bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 border-red-200 dark:border-red-800/60' : 'bg-slate-50 dark:bg-zinc-900 text-slate-500 dark:text-zinc-400 border-slate-200 dark:border-zinc-700'
                               }`}>
                                 Admin: {req.adminStatus}
                               </Badge>
@@ -1194,8 +1200,11 @@ export default function AdminDashboard() {
               setEditingLab(null);
               setLabName('');
               setLabDesc('');
+              setLabDistrict('');
+              setLabSchool('');
               setLabManager('');
               setLabAssistants([]);
+              setLabStudents([]);
               setLabComponents([]);
               setIsLabModalOpen(true);
             }} className="shadow-lg">
@@ -1212,9 +1221,9 @@ export default function AdminDashboard() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Lab Name</TableHead>
-                    <TableHead>Description</TableHead>
+                    <TableHead>District / School</TableHead>
                     <TableHead>Manager</TableHead>
-                    <TableHead>Assistants (DAs)</TableHead>
+                    <TableHead>Assigned Students</TableHead>
                     <TableHead>Mapped Components</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
@@ -1229,8 +1238,14 @@ export default function AdminDashboard() {
                   ) : (
                     labs.map(lab => (
                       <TableRow key={lab._id}>
-                        <TableCell className="font-bold">{lab.name}</TableCell>
-                        <TableCell className="text-xs max-w-xs truncate">{lab.description || 'N/A'}</TableCell>
+                        <TableCell className="font-bold">
+                          <div>{lab.name}</div>
+                          <div className="text-xs font-normal text-muted-foreground max-w-xs truncate">{lab.description || ''}</div>
+                        </TableCell>
+                        <TableCell className="text-xs">
+                          <div className="font-medium">{lab.district || 'No District'}</div>
+                          <div className="text-muted-foreground">{lab.school || 'No School'}</div>
+                        </TableCell>
                         <TableCell className="text-xs">
                           {lab.manager ? (
                             <div>
@@ -1240,16 +1255,16 @@ export default function AdminDashboard() {
                           ) : 'None'}
                         </TableCell>
                         <TableCell className="text-xs">
-                          {lab.assistants && lab.assistants.length > 0 ? (
-                            <div className="flex flex-wrap gap-1">
-                              {lab.assistants.map(a => (
-                                <Badge key={a._id} variant="secondary" className="text-[10px]">
-                                  {a.name}
+                          {lab.students && lab.students.length > 0 ? (
+                            <div className="flex flex-wrap gap-1 max-w-xs">
+                              {lab.students.map(s => (
+                                <Badge key={s._id} variant="secondary" className="text-[10px]">
+                                  {s.name}
                                 </Badge>
                               ))}
                             </div>
                           ) : (
-                            <span className="text-muted-foreground">None</span>
+                            <span className="text-muted-foreground">No students assigned</span>
                           )}
                         </TableCell>
                         <TableCell className="text-xs">
@@ -1274,8 +1289,11 @@ export default function AdminDashboard() {
                                 setEditingLab(lab);
                                 setLabName(lab.name);
                                 setLabDesc(lab.description || '');
+                                setLabDistrict(lab.district || '');
+                                setLabSchool(lab.school || '');
                                 setLabManager(lab.manager?._id || '');
                                 setLabAssistants(lab.assistants?.map(a => a._id) || []);
+                                setLabStudents(lab.students?.map(s => s._id) || []);
                                 setLabComponents(lab.components?.map(c => c._id) || []);
                                 setIsLabModalOpen(true);
                               }}
@@ -1355,10 +1373,10 @@ export default function AdminDashboard() {
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline" className={`text-[10px] uppercase font-bold ${
-                            log.type === 'topup' ? 'bg-green-50 text-green-700 border-green-200' :
-                            log.type === 'fine' ? 'bg-red-50 text-red-700 border-red-200' :
-                            log.type === 'refund' ? 'bg-blue-50 text-blue-700 border-blue-200' :
-                            'bg-slate-50 text-slate-700 border-slate-250'
+                            log.type === 'topup' ? 'bg-green-50 dark:bg-emerald-950/50 text-green-700 dark:text-emerald-400 border-green-200 dark:border-emerald-800/60' :
+                            log.type === 'fine' ? 'bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800/60' :
+                            log.type === 'refund' ? 'bg-blue-50 dark:bg-sky-950/50 text-blue-700 dark:text-sky-400 border-blue-200 dark:border-sky-800/60' :
+                            'bg-slate-50 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 border-slate-250 dark:border-zinc-700'
                           }`}>
                             {log.type}
                           </Badge>
@@ -1490,6 +1508,31 @@ export default function AdminDashboard() {
                   />
                 </div>
 
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">District</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Hyderabad"
+                      value={labDistrict}
+                      onChange={e => setLabDistrict(e.target.value)}
+                      className="flex h-10 w-full rounded-md border border-input bg-background/50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                      disabled={isSavingLab}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">School</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Abc High School"
+                      value={labSchool}
+                      onChange={e => setLabSchool(e.target.value)}
+                      className="flex h-10 w-full rounded-md border border-input bg-background/50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                      disabled={isSavingLab}
+                    />
+                  </div>
+                </div>
+
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Description</label>
                   <textarea
@@ -1520,8 +1563,31 @@ export default function AdminDashboard() {
                 </div>
 
                 <div className="space-y-2">
+                  <label className="text-sm font-medium">Assign Students (Students can belong to multiple labs)</label>
+                  <div className="max-h-32 overflow-y-auto border border-slate-200 dark:border-neutral-800 rounded-lg p-2.5 space-y-1.5 bg-slate-50/50 dark:bg-neutral-900/60">
+                    {students.filter(s => ['student', 'da'].includes(s.role)).map(st => (
+                      <label key={st._id} className="flex items-center gap-2 text-xs font-medium cursor-pointer p-1 rounded hover:bg-white dark:hover:bg-neutral-800">
+                        <input
+                          type="checkbox"
+                          checked={labStudents.includes(st._id)}
+                          onChange={e => {
+                            if (e.target.checked) {
+                              setLabStudents([...labStudents, st._id]);
+                            } else {
+                              setLabStudents(labStudents.filter(id => id !== st._id));
+                            }
+                          }}
+                          className="rounded border-slate-350 text-primary focus:ring-primary h-3.5 w-3.5"
+                        />
+                        <span>{st.name} ({st.email})</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
                   <label className="text-sm font-medium">Lab Assistants (DAs / Students)</label>
-                  <div className="max-h-32 overflow-y-auto border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 space-y-1.5 bg-slate-50/50">
+                  <div className="max-h-32 overflow-y-auto border border-slate-200 dark:border-neutral-800 rounded-lg p-2.5 space-y-1.5 bg-slate-50/50 dark:bg-neutral-900/60">
                     {students.filter(s => ['da', 'student'].includes(s.role)).map(a => (
                       <label key={a._id} className="flex items-center gap-2 text-xs font-medium cursor-pointer p-1 rounded hover:bg-white dark:hover:bg-slate-800">
                         <input
